@@ -4,7 +4,7 @@ These instructions are for a coding agent. A person starts an install, update or
 
 > Install the coding rules from https://github.com/erkmene/coding-rules. Follow its INSTALL.md.
 
-Read this whole file before acting, then follow the section that matches the request: [Install](#install), [Set up tooling](#set-up-tooling), [Update](#update), [Check](#check), or [Uninstall](#uninstall). When the install has the friction log, or the user opts in to it during Install, note friction with this file's own steps in it, as `rules/friction-log.md` says.
+Read this whole file before acting, then follow the section that matches the request: [Install](#install), [Set up tooling](#set-up-tooling), [Update](#update), [Check](#check), or [Uninstall](#uninstall). When the manifest's `optIn` has `friction-log`, or the user opts in to it during Install or Check, note friction with this file's own steps in the friction log, as `rules/friction-log.md` says.
 
 ## Terms
 
@@ -15,7 +15,7 @@ Read this whole file before acting, then follow the section that matches the req
 - **Exclude file**: the repository's local ignore file, at the path `git rev-parse --git-path info/exclude` prints in the project root. It is usually `.git/info/exclude`, but not in a linked worktree or a submodule, where `.git` is a file.
 - **Settings file**: the file where a tool declares its hooks, such as `.claude/settings.json`. It holds the user's own settings too; only the hook entries you add are yours.
 - **Manifest**: `manifest.json` in the rules folder, which the managed block names. It records what was installed.
-- **Friction log**: `feedback.md` in the rules folder, where agents note friction with the rules, when the user opted in to `rules/friction-log.md`. Agents add entries to it, you among them while following this file. Beyond that, create it, collect it and remove entries only as Install, Check and Uninstall say. The source doesn't ship it, it is not in `files`, and Update never overwrites or deletes it.
+- **Friction log**: `feedback.md` in the rules folder, starting with the heading `# coding-rules friction log`, where agents note friction with the rules, when the user opted in to `rules/friction-log.md`. A `feedback.md` there without that heading is the user's own file, not the log: never write to it, collect it or delete it, and when the log needs creating, stop and ask the user to move it first. An existing log is not a sign of the opt-in: after the user turns logging off, the log stays to be collected, and nobody adds to it. Agents add entries to it, you among them while following this file. Beyond that, create it, collect it and remove entries only as Install, Check and Uninstall say. The source doesn't ship it, it is not in `files`, and Update never overwrites or deletes it.
 
 ## Hard rules
 
@@ -162,7 +162,7 @@ If the instructions file does not exist, create it with only the block. If it al
 
      Then keep the project's tools from rewriting the copy, since a rewritten file reads as a user edit at the next Update (hard rule 5). For each formatter or linter the project has that would check files in the rules folder, such as Prettier, dprint or markdownlint, also through a git hook: if the tool reads an ignore file of its own (`.prettierignore`; `.markdownlintignore` for markdownlint-cli, but not markdownlint-cli2, which reads only its configuration), add a line for the rules folder to it, creating the file if needed, and record it in `toolIgnores`. Tell the user why in the report. If the tool takes its ignores only from its configuration (ESLint 9, markdownlint-cli2), ask the user to add the rules folder there; it then belongs to the project. If they say no, record `tool-ignores:<tool>` in `declined`.
 
-   If the user opted in to the friction log, create it now, so the rest of this procedure can be logged: unless it exists, write it with only the heading `# coding-rules friction log`, then note in it any friction from step 1.
+   If the user opted in to the friction log and the chosen version has `rules/friction-log.md`, create the log now, so the rest of this procedure can be logged: unless it exists, write it with only the heading `# coding-rules friction log`, then note in it any friction from step 1. If the chosen version lacks the rule, as versions before 2.2.0 do, tell the user, create and wire nothing for it, and record the answer in neither `optIn` nor `declined`, so Check asks again after an update to a version that has it.
 3. **Wire every rule** in the table for each chosen tool: at user level in personal mode, at project level in project mode.
 4. **Write the managed block** into each instructions file.
 5. **Write the manifest.** Record in `declined` each detected tool the user didn't choose, and a no to i18n with the files matching its globs at the time, or none. In personal mode, when you are working in a project, record that no as `i18n:<project root>` as well. Record a no to the friction log as `friction-log`, with the date as its value.
@@ -233,7 +233,7 @@ Run this during Install when the user agreed, when a changelog Action asks for i
 3. Pick the target version: the latest release tag, unless the user names one. If the install tracks a branch, the target is the newest commit on the fetched remote branch (`origin/<branch>`), not a local branch, which a fetch does not move. If the tracked branch is gone from the remote, or its commit is already in a release, offer to switch `version` to that release tag or to `main`. Compare the manifest's `commit` with the target's commit; if they are the same, say so, run [Check](#check), report what it found, and stop.
 4. Read the changelog entries the update brings in, and note each entry's **Action**. For a release target, read every entry newer than the installed version. When either version is a branch, read every line added to `CHANGELOG.md` between the installed commit and the target (`git diff <installed commit> <target commit> -- CHANGELOG.md`).
 5. Get the target version.
-   - Personal: check out the target commit in the clone.
+   - Personal: check out the target commit in the clone. If the clone has a friction log and the target's `.gitignore` doesn't cover it, as in versions before 2.2.0, first tell the user that Git will show the log as untracked there and that the older procedure doesn't know it, and ask whether to move it out of the clone.
    - Project: check out the target in the temporary clone, then copy fresh files from it as in Install step 2. First compare the current files with the manifest hashes, and ask before overwriting any file the user changed. Leave the friction log as it is.
    
    Then read the target version's `INSTALL.md`, and follow its Update section from step 6 on, so the update uses the procedure it installs.
