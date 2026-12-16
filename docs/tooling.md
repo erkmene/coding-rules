@@ -25,6 +25,7 @@ The defaults an agent proposes for a project that lacks a kind of tool. A tool t
 ## Formatting
 
 - JS/TS: Prettier. Python: Ruff's formatter (or Black).
+- Line width is 80 columns. Set it explicitly rather than relying on a tool's default, since the defaults differ (Prettier 80, Ruff and Black 88): `printWidth: 80` in the Prettier configuration, `line-length = 80` under `[tool.ruff]` or `[tool.black]`. A width the project has already set wins.
 - Run the formatter on save, in a pre-commit hook, and after every agent edit (see [Agent hooks](#agent-hooks)).
 - Prettier doesn't wrap comments. To hold them to the print width, enable `@stylistic/max-len` (core `max-len` is deprecated) after `eslint-config-prettier`, which turns both off, with `comments` set to the print width and `ignoreStrings`, `ignoreTemplateLiterals`, `ignoreRegExpLiterals` and `ignoreUrls` on. In `.svelte` files Prettier owns the markup and leaves long attributes and text alone, so there set `code` high and let it hold only the script's comments.
 

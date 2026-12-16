@@ -4,9 +4,25 @@ Each release is a git tag `vX.Y.Z`. Every entry starts with an **Action** that t
 
 - **none**: no wiring changes or manual steps. Updating the files is enough.
 - **re-wire**: the scope table in `INSTALL.md` changed. The Update procedure handles it.
-- **manual**: a step the agent must take or ask about, described in the entry.
+- **manual**: a step the agent must take or ask about, described in the entry. Questions that Check asks on its own, which every Update runs, don't make an Action manual.
 
 Version numbers: the major version goes up when an Action is manual; the minor version for a re-wire action or any new or changed requirement; the patch version only for wording that doesn't change behavior.
+
+## 2.2.0 (2026-11-17)
+
+**Action: re-wire.** The scope table gained `rules/friction-log.md`, an opt-in rule, so existing installs wire nothing new unless the user opts in. Check, which every Update runs, asks whether to turn on the friction log, since the install never asked; that question doesn't make the Action manual, which the Action list now says.
+
+### Added
+
+- `rules/friction-log.md` (opt-in): when a rule or an `INSTALL.md` step was wrong, unclear enough to guess, in conflict with the project's conventions, or not followed on purpose, the agent notes it at once in `feedback.md` in the rules folder: one entry per event, with the date, the rule and section or step, what happened, what it did instead, the cause it believes in (the rules, the project or a tool) and what it checked. A rule simply applied is never logged. Entries are only appended, so a merge conflict between branches resolves by keeping every entry either side added, without bringing back entries Check removed, and keep out secrets and personal data. A working agent never creates a missing log: the entry goes in its handoff, and Check asks whether to recreate the log. A reviewer subagent marks rule-side findings instead of editing the log.
+- `INSTALL.md`: Install asks about the friction log alongside i18n and creates the log in step 2, right after getting the source, so friction with the rest of the install is logged too; `optIn` records a yes and `declined` a no as `friction-log`. In personal mode the clone's `.gitignore` covers it, and Update doesn't count an untracked log as a local change in a clone on an older version. In project mode it is committed with the rules folder. A `feedback.md` without the log's heading is the user's own file and is left alone. Install creates the log only when the chosen version has the rule, and Update asks before checking out a version that doesn't ignore an existing log.
+- `INSTALL.md`: Check step 7 reports the entries of any log in the rules folder by rule file and offers to draft a feedback note for the rules' owner, grouped by rule and merging repeats, with evidence and without secrets, personal data or unneeded project details. The user reviews and sends it; entries are removed only once the user says they have been handled. A no to recreating a missing log, or a request to stop, turns the friction log off, after offering the note for any entries; the log stays unless the user asks to delete it.
+- `docs/tooling.md`: line width is 80 columns, set explicitly as `printWidth` in Prettier and `line-length` in Ruff or Black, since the tools' defaults differ and the page named no width. A width the project has already set wins, so existing setups keep theirs.
+
+### Changed
+
+- `INSTALL.md`: Check step 4, now "Opt-ins", asks about each opt-in rule that is in neither `optIn` nor `declined`, such as one a release added after the install, and an opt-in rule can be wired after a yes in Check.
+- `INSTALL.md`: the `coding-rules-reviewer` subagent also reads `rules/friction-log.md` when `optIn` has it, and is rewritten when that changes. Hard rule 3 covers the log and the feedback note, in Check and in Uninstall. Update leaves the log alone, Verify checks Git doesn't ignore it in project mode, and Uninstall asks before deleting any log in the rules folder that still has entries, offering the feedback note first, and in personal mode says that deleting the clone deletes a kept log.
 
 ## 2.1.0 (2026-11-16)
 
