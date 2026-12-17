@@ -13,7 +13,7 @@ Apply to projects with a database or other durable store — schema design, migr
 
 ## Migrations
 
-- Every migration is reversible in mechanism: a tested down-path, or a documented reason why one is impossible (data-destroying operations often are — say so). A runner that only moves forward is no such reason: write the way back in a form a test can run, such as SQL exported beside the migration, and test it on a migrated database.
+- Every migration is reversible in mechanism: a tested down-path, or a documented reason why one is impossible (data-destroying operations often are — say so). A runner that only moves forward is no such reason: write the way back in a form a test can run, such as exported SQL, and test it on a migrated database. Keep it where the runner never picks it up, outside the folder it scans or under a name it skips, or it runs as a forward migration.
 - Destructive operations (dropping tables or columns, mass deletes) get their own explicitly reviewed migration — never bundled into a feature change where they hide.
 
 ## Transactions

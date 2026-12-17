@@ -130,7 +130,7 @@ Ruff has no warning level. Keep function size and magic values (`PLR0915`, `PLR2
 Most coding agents can run commands around their own actions. Wire these in your agent tool. The commands are project-specific. [Set up tooling](../INSTALL.md#set-up-tooling) wires the first two.
 
 - **After each file edit:** run the formatter and auto-fixable lint rules on that file, hand remaining errors back to the agent, and show it the remaining warnings without failing.
-- **When the agent finishes a task:** run lint on the changed files, type checking and the affected tests, and hand any failures back to the agent.
+- **When the agent finishes a task:** run the formatter and lint on the changed files, then type checking and the affected tests, and hand any failures back to the agent.
 - **Before shell commands:** block force-pushes to shared branches, `git commit --no-verify`, and edits that weaken compiler or linter settings.
 
 For checks that should also apply to people and to every tool, prefer git hooks (pre-commit, lefthook) over agent-only hooks.
