@@ -247,7 +247,7 @@ Run this during Install when the user agreed, when a changelog Action asks for i
    - in project mode, delete manifest-listed copied files that the target version no longer ships, such as a removed or renamed rule (hard rule 5 applies);
    - delete any directory in `directories` that this leaves empty.
 8. Rewrite the managed block and the manifest, then verify as in Install step 6. If the manifest lacks a field that the [manifest](#the-manifest) section defines, fill it in from the existing wiring, and ask the user what the wiring can't tell you.
-9. Run [Check](#check).
+9. Run [Check](#check) as the target version's `INSTALL.md` describes it, like the rest of the Update from step 6 on.
 10. Report:
    - the old and new versions;
    - a short summary of the changelog entries that change how the agent should work;
@@ -276,7 +276,7 @@ Install makes decisions from the project and the user's setup as they are that d
 6. **Hooks.** For each entry in `hooks`: it is still in its settings file, or its `fallbackLine` still in its managed block, and still matches the manifest (hard rule 5); its script exists and matches its hash; the project scripts it calls still exist and still run the project's current tools; and the script does what step 4 of [Set up tooling](#set-up-tooling) in this file describes. Offer to fix what doesn't hold, following [Set up tooling](#set-up-tooling).
 
    Separately, whether or not `hooks` has entries, check the project's linter configuration (in personal mode, only in the project you are working in, if any): the lint rules that `rules/tooling.md` makes warnings are warnings. Offer to change them, unless `declined` has `lint-levels:<project root>` and the configuration hasn't changed since. They belong to the project, so if the user says no, record `lint-levels:<project root>` with what you found.
-7. **Friction log.** If the rules folder has a friction log, whether or not `optIn` has `friction-log`, report how many entries it has, by rule file or `INSTALL.md` section. If it has any, offer to draft a feedback note for the rules' owner:
+7. **Friction log.** If the rules folder has a friction log, whether or not `optIn` has `friction-log`, report how many entries it has, by rule file or `INSTALL.md` section. Then, when Check runs as part of an Update, compare each entry with what Update step 4 read: the changelog entries the update brought in, or for a branch the lines it added. List the entries those appear to settle, each with the change that settles it and what the rule or step says now in the target version, or that it is gone, and ask once whether to remove them; the user may name any to keep. A yes counts as saying those entries have been handled. If nothing was brought in, or nothing appears to settle an entry, say so and go on. Record nothing in `declined` for this: the next Update compares only what it brings in. If the log still has entries, offer to draft a feedback note for the rules' owner from them:
    - group the entries by rule file and section or `INSTALL.md` step, merge entries about the same friction, and give each what happened, what the agent did instead, the cause it named, and its evidence (commits, files);
    - leave out secrets, credentials, personal data, and project details the friction doesn't need. In personal mode, ask before naming projects;
    - show the draft, or write it to a file the user names outside the rules folder. The note is the user's to review and send: never send it, post it or open an issue yourself.
