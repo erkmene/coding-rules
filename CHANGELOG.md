@@ -8,6 +8,23 @@ Each release is a git tag `vX.Y.Z`. Every entry starts with an **Action** that t
 
 Version numbers: the major version goes up when an Action is manual; the minor version for a re-wire action or any new or changed requirement; the patch version only for wording that doesn't change behavior.
 
+## 2.3.0 (2026-12-17)
+
+**Action: none.** Expect Check, which every Update runs, to offer two hook changes, since step 6 compares each hook script with Set up tooling step 4: linting the changed files in an existing finish hook, and, in a repository with several packages, sending files in no package to the root's own scripts. Existing wiring stays valid: this release only spells out a reference form for path-scoped and on-demand wiring, which installs already use.
+
+These changes come from the first friction log collected from a project, on 2.2.0.
+
+### Changed
+
+- `INSTALL.md`: in path-scoped and on-demand wiring, where neither a symlink nor a documented include fits, a reference is one sentence telling the agent to read the rule file and follow it. In Claude Code a path-scoped rule takes this form, since a symlink to a rule file would carry no `paths` frontmatter; a skill takes it as well. Hard rule 1 and Verify say the same.
+- `INSTALL.md`: the finish hook also lints the changed files, failing on errors only, as `docs/tooling.md` already said, since files changed by shell commands never pass the after-edit hook. Its check adds a lint error. In a repository with several packages, both hooks send a file in no package to the root's scripts for its own files, and skip it if there are none; the git hook's check covers the root's job.
+- `INSTALL.md`: an instructions file that holds more than the block when the manifest is written, such as content the project's own work added in the same session, is recorded with `null`, like one that already existed, so Uninstall removes only the block.
+- `rules/testing.md`: internal modules behind one public entry point, whose behavior its tests already cover, are tested through it and get no test file of their own, settling the conflict between "one test file per source file" and testing private helpers through the public surface. Large entry-point tests split into files named after the entry point and what they cover.
+- `rules/data.md`: a migration runner that only moves forward doesn't excuse a migration from a down-path: write the way back in a form a test can run and test it on a migrated database.
+- `rules/tooling.md`: in a repository with several packages, configuration the packages share lives in a package of its own or at the root. At the root, its files get their own scripts, such as `format:root` and `lint:root`, a hook manager job, and a root `tsconfig.json` for type-aware linting.
+- `checklists/review.md`: a formatter directive such as `// prettier-ignore` may keep a table of test cases one row per line; it doesn't count as a new suppression.
+- `docs/tooling.md`: TypeScript files use the type-aware `@typescript-eslint/prefer-destructuring`, with the core rule off. The finish hook lints only the changed files.
+
 ## 2.2.0 (2026-11-17)
 
 **Action: re-wire.** The scope table gained `rules/friction-log.md`, an opt-in rule, so existing installs wire nothing new unless the user opts in. Check, which every Update runs, asks whether to turn on the friction log, since the install never asked; that question doesn't make the Action manual, which the Action list now says.

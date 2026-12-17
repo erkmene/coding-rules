@@ -19,7 +19,7 @@ Read this whole file before acting, then follow the section that matches the req
 
 ## Hard rules
 
-1. A wiring file contains activation metadata and a reference to its rule file, nothing else; a symlink to the rule file counts as a reference. Never copy, summarise or paraphrase rule text into a wiring file or an instructions file. Copies drift from the source, and preventing that drift is the point of this repository.
+1. A wiring file contains activation metadata and a reference to its rule file, nothing else; a symlink to the rule file counts as a reference, and so, in path-scoped and on-demand wiring, does one sentence telling the agent to read the rule file and follow it (see [The rules and when they load](#the-rules-and-when-they-load)). Never copy, summarise or paraphrase rule text into a wiring file or an instructions file. Copies drift from the source, and preventing that drift is the point of this repository.
 2. Name every wiring file `coding-rules-<rule>`, using the extension your tool expects, e.g. `coding-rules-git.md`. When your tool needs one folder per item, name the folder that way.
 3. Create, change or delete only:
    - the rules folder;
@@ -75,6 +75,8 @@ How to wire each class:
 - **activity + paths**: wire the activity and the paths as two separate pieces of wiring: the on-demand mechanism without any path restriction, plus a path-scoped rule. Do not combine them into one item when your tool's path field restricts it to matching files only (in Claude Code, a skill with `paths` loads only for matching files and is no longer offered for the activity). Name the two pieces so they don't collide, e.g. `coding-rules-data` for the on-demand item and `coding-rules-data-paths` for the path-scoped rule.
 - **opt-in**: wire this rule only if the user said yes, at Install or in Check, then wire it by its other classes.
 - **review**: if your tool supports subagents, create one named `coding-rules-reviewer` with these instructions: read `<path to checklists/review.md>`, then review the current diff against the checklist and every rule that applies to the change: the **always** rules, rules whose globs match a changed file, and rules whose activity the change involves (opt-in rules only if installed). When `optIn` has `friction-log`, add: read `<path to rules/friction-log.md>`. Rewrite the subagent when that changes. Report findings without editing. In every case, add a review line to the managed block (see below).
+
+In path-scoped and on-demand wiring, where neither a symlink nor an include your tool documents fits, the reference is one sentence telling the agent to read the rule file and follow it, such as "Read `<path>` and follow it." In Claude Code, a path-scoped rule takes the sentence, since a symlink to a rule file would carry no `paths` frontmatter. So `.claude/rules/coding-rules-python.md` holds `paths` frontmatter with the globs, then the sentence; a skill likewise holds `name` and `description` frontmatter, then the sentence.
 
 Write references as paths your tool resolves:
 - project mode: paths relative to the project root, e.g. `<rules folder>/rules/git.md`, which is `.coding-rules/rules/git.md` in the default folder;
@@ -141,7 +143,7 @@ If the instructions file does not exist, create it with only the block. If it al
 - `directories`: every directory you created, deepest first, e.g. `[".claude/skills/coding-rules-git", ".claude/skills"]` in project mode. Do not list a directory that already existed.
 - `files`: an object mapping the path of every file you created or manage to its SHA-256 hash, except settings files, which `hooks` tracks, ignore files, which `toolIgnores` tracks even when you created them, since only your line in them is yours, and the friction log, which agents change. Include:
   - wiring files. For a symlink, record its target exactly as `readlink` prints it, instead of a hash; unlike the keys, a relative target is relative to the link's folder;
-  - instructions files you created (record `null` for an instructions file that already existed, since only its block is yours);
+  - instructions files you created (record `null` for an instructions file that already existed, or that holds more than the block when you write the manifest, such as content the project's own work added in the same session, since only its block is yours);
   - hook scripts;
   - in project mode, each copied file: rules, checklists, docs, `INSTALL.md` and `CHANGELOG.md`.
 
@@ -167,7 +169,7 @@ If the instructions file does not exist, create it with only the block. If it al
 4. **Write the managed block** into each instructions file.
 5. **Write the manifest.** Record in `declined` each detected tool the user didn't choose, and a no to i18n with the files matching its globs at the time, or none. In personal mode, when you are working in a project, record that no as `i18n:<project root>` as well. Record a no to the friction log as `friction-log`, with the date as its value.
 6. **Verify:**
-   - every wiring file contains only metadata and a reference (a symlink to the rule file counts as a reference);
+   - every wiring file contains only metadata and a reference (hard rule 1);
    - every reference points to a file that exists;
    - where your tool can list the rules or instructions it has loaded, the **always** rules appear. In Claude Code, run `claude -p "/context"` in the project directory, which starts a fresh session, and look for them among the memory files it lists;
    - in project mode, `git check-ignore` reports none of the rules folder, the friction log, the wiring files, the instructions file, the hook scripts or the settings files in `hooks` as ignored;
@@ -198,9 +200,9 @@ Run this during Install when the user agreed, when a changelog Action asks for i
 3. **Add the tools** the user accepted: dev dependencies, configuration, and the project scripts `rules/tooling.md` asks for. In project mode, keep each new formatter or linter off the rules folder as in Install step 2; when its ignores live in the configuration you are writing, put the rules folder there yourself, since the user accepted that configuration. Run each script once to see that it works.
 4. **Wire the agent hooks** for each tool in the manifest's `tools` that documents hooks (hard rule 4):
    - **After each file edit:** run the project's format script, then its lint script with auto-fix, on the edited file only, and skip files those tools don't handle. When lint errors remain, hand them back to the agent as a failure, so it fixes them before going on. When only warnings remain, show them to the agent without failing, so the soft caps reach it.
-   - **When the agent finishes** (optional; ask): run the type checker and the affected tests, and hand failures back the same way. Find the changed files with `git status --porcelain -z --untracked-files=all`, which lists new files one by one; a diff against `HEAD`, such as pnpm's `...[HEAD]` filter, misses new files. With `-z`, paths are unquoted and a rename is followed by its old path as a separate entry: take the new path, and skip deleted files, which the tools can't run on. Make sure the hook cannot loop forever when a failure can't be fixed.
+   - **When the agent finishes** (optional; ask): run the lint script on the changed files, the type checker and the affected tests, and hand failures back the same way. Only lint errors fail, as after each edit. The finish hook lints because files changed by shell commands never pass the after-edit hook; the git pre-commit hook, where there is one, formats them. Find the changed files with `git status --porcelain -z --untracked-files=all`, which lists new files one by one; a diff against `HEAD`, such as pnpm's `...[HEAD]` filter, misses new files. With `-z`, paths are unquoted and a rename is followed by its old path as a separate entry: take the new path, and skip deleted files, which the tools can't run on. Make sure the hook cannot loop forever when a failure can't be fixed.
 
-   In a repository with several packages, the script sends each edited file to the scripts of the package it belongs to: the nearest `package.json`, `pyproject.toml` or similar above the file that defines the script. Stop the search below the repository root when the root's scripts only run every package's scripts (such as `pnpm -r format`), since those can't take a file path. Then adding a package needs no change to the hook.
+   In a repository with several packages, each hook script sends each file to the scripts of the package it belongs to: the nearest `package.json`, `pyproject.toml` or similar above the file that defines the script. Stop the search below the repository root when the root's scripts only run every package's scripts (such as `pnpm -r format`), since those can't take a file path. Then adding a package needs no change to the hook. A file in no package, such as configuration the packages share, goes to the root's scripts for its own files, such as `format:root` and `lint:root` (`rules/tooling.md`), and is skipped if the root has none.
 
    Put each hook's logic in a script named by hard rule 2, such as `.claude/hooks/coding-rules-post-edit.sh`, and keep the entry in the settings file to a single call of that script. The settings file:
    - project mode: the tool's project settings file that is committed, so the hooks run for everyone;
@@ -214,11 +216,11 @@ Run this during Install when the user agreed, when a changelog Action asks for i
 5. **Add the git pre-commit hook** if the user accepted it, using the project's hook manager. Write the manager's configuration before running its install command: some managers, lefthook among them, write a sample configuration and install no git hook when there is none. Like the tools, it belongs to the project.
 6. **Verify** each hook script by running it with the input its tool would send:
    - after-edit hook: on a temporary file that breaks a format rule and a lint rule. Check that it fixes the formatting and hands back the lint error. If the lint configuration has warnings, run it again on a file with only a warning, and check that the agent sees the warning and the edit doesn't fail. Then delete the files;
-   - finish hook: with a temporary type error and a failing test. Check that it hands both back, and that a second run with the failure still there stops instead of looping. Then remove them.
+   - finish hook: with a temporary lint error, a type error and a failing test. Check that it hands all three back, and that a second run with the failure still there stops instead of looping. Then remove them.
 
    If the tool loads hooks only when a session starts, tell the user that the hooks run from their next session.
 
-   For the git pre-commit hook, never make a real commit to test it. Start from an index with nothing else staged, stage a file with a lint error in each package, and run the hook through its manager (`lefthook run pre-commit`, `pre-commit run`, `npx lint-staged`) to check that it fails; a hook that passes clean files may still be checking nothing. Unstage and delete those files, then check that the git hook is installed at the path `git rev-parse --git-path hooks/pre-commit` prints.
+   For the git pre-commit hook, never make a real commit to test it. Start from an index with nothing else staged, stage a file with a lint error in each package, and among the root's own files where they have a job, and run the hook through its manager (`lefthook run pre-commit`, `pre-commit run`, `npx lint-staged`) to check that it fails; a hook that passes clean files may still be checking nothing. Unstage and delete those files, then check that the git hook is installed at the path `git rev-parse --git-path hooks/pre-commit` prints.
 7. **Record** each hook entry in the manifest's `hooks`, each script in `files`, and each directory you created in `directories`. Then verify the ignore rules as in Install step 6.
 8. **Report** the tools you added, the scripts and hooks you wired, any fallback lines, and the files the user should commit.
 

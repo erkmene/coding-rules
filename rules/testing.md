@@ -5,6 +5,7 @@ Apply when writing or editing tests in any language, before the language-specifi
 ## Layout
 
 - Unit tests: one test file per source file. Integration and end-to-end tests live where the project keeps them.
+- Internal modules behind one public entry point, whose behavior the entry point's tests already cover, are the exception: test them through that entry point, as "What NOT to test" asks, and give them no test file of their own. When the entry point's tests grow large, split them into files named after the entry point and what they cover, such as `run-cli.guards.test.ts`.
 
 ## What to test
 
