@@ -78,7 +78,7 @@ An outside reviewer is a review service on the pull request's host that reviews 
 6. **Reply and resolve.** Once the fixes are pushed, answer every inline thread from this round and then resolve it, whether you applied the fix or declined it, except as below:
    - This round's threads are those step 4 recorded and didn't leave out.
    - Reply unless the record already holds this round's reply on the thread, and add each reply's id to the record once it is posted. A thread the reviewer resolved itself still gets the reply.
-   - Then resolve the thread if it's still open and every comment on it from the account you are signed in as is this round's reply. Otherwise leave it open, since another such comment may be the user's, made before the round or during it, and list it in the report.
+   - Then resolve the thread if it's still open, the listing returned all its comments, and every comment on it from the account you are signed in as is this round's reply. Otherwise leave it open, since another such comment may be the user's, made before the round or during it, and list it in the report.
    - The reply is one or two sentences. Applied: `Fixed in <short sha>: <what changed>.` Declined: `Not changing this: <the reason>.`
    - Write the reply to a file outside the checkout, where no commit picks it up, with your file-writing tool, never through the shell, and pass the file: a reply may quote anything, and no shell quoting is safe for every text.
    - A review's summary has no thread to answer or resolve; the report covers it.
@@ -224,13 +224,13 @@ git merge-base --is-ancestor <head commit you last checked out, merged in or pus
 gh pr view <n> --json state,headRefOid,commits,reviews,statusCheckRollup,mergeable,mergeStateStatus
 ```
 
-`gh pr list` returns 30 pull requests unless told otherwise, hence the limit. Review threads, the newest 100 in the order they were opened, with what steps 4 and 6 of the outside reviewer's rounds need: each thread's comments, their authors and the review each belongs to.
+`gh pr list` returns 30 pull requests unless told otherwise, hence the limit. Review threads, the newest 100 in the order they were opened, with what steps 4 and 6 of the outside reviewer's rounds need: each thread's comments, their authors and the review each belongs to, and how many comments the thread has, which shows when the listing missed some.
 
 ```bash
 gh api graphql -F owner='{owner}' -F name='{repo}' -F number=<n> -f query='
   query($owner: String!, $name: String!, $number: Int!) {
     repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-      reviewThreads(last: 100) { nodes { id isResolved comments(first: 100) { nodes {
+      reviewThreads(last: 100) { nodes { id isResolved comments(first: 100) { totalCount nodes {
         databaseId author { login } pullRequestReview { databaseId } path } } } } } } }'
 
 gh api 'repos/{owner}/{repo}/pulls/<n>/comments/<first comment databaseId>/replies' -F body=@<reply file> --jq .id   # the reply's id, for the record
