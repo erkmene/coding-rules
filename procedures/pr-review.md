@@ -4,7 +4,7 @@ Apply only where the install opted in to the PR review process, and only when th
 
 Two modes:
 
-- **No PR named: coordinator.** Takes every pull request open at that moment that the account you are signed in as opened through the review, then gives a verdict on each. It reports the other authors' to the user. For pull requests opened later, the user asks again.
+- **No PR named: coordinator.** Takes through the review every pull request that the account you are signed in as opened and that is open at that moment, then gives a verdict on each. It reports the other authors' to the user. For pull requests opened later, the user asks again.
 - **A PR number: review.** Takes that one pull request through the review. On a pull request someone else opened it stops and reports instead (Setup step 2).
 
 The coordinator pushes to every open pull request it dispatches, so if you can't tell whether the request named a number, ask before starting.
@@ -105,7 +105,7 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
 
 ## Coordinator
 
-1. **Catch up, once.** List every open pull request, not only the first page, with who opened each; a failed listing is never "nothing open": report it. Then find the review sessions, which you recognise only by their title, `Review PR #<n>` ([Sessions](#a-worktree-and-a-session-per-pull-request)). A pull request whose review session has a final report is reviewed. One whose session has none may be running or unfinished, and you can't tell which: take nothing else from the session's state. Tell the user which pull requests you skip for either reason, and dispatch one of them only when they name it.
+1. **Catch up, once.** List every open pull request, not only the first page, with who opened each; a failed listing is never "nothing open": report it. Then find the review sessions, which you recognise only by their title, `Review PR #<n>` ([Sessions](#a-worktree-and-a-session-per-pull-request)). A pull request whose review session has a final report is reviewed. One whose session has none may be running or unfinished, and you can't tell which: take nothing else from the session's state. The title doesn't name the repository, so another repository's review of the same number matches too. Tell the user which pull requests you skip, and why, and dispatch one of them only when they name it.
 2. **Dispatch** each pull request that has no review session, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened and that Setup step 2 wouldn't stop, as it stops one from a fork: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead. Say that a pull request opened from now on needs a new request: the coordinator doesn't watch for them.
 3. **Relay.** Only a report that starts with `PR #<n>: review done` is final. While a review is paused, with reviewers running or waiting for the outside reviewer, say nothing, or one line at most if your host requires a reply: narrating each pause makes a smooth review read like a loop. On a final report, read the whole of it, then check its claims on the pull request itself: the commits, the reviews, the threads and the checks. Then tell the user, per pull request:
    - what each round found, what was fixed, and what was dismissed and why;
@@ -140,12 +140,12 @@ Only when the user says to merge, and only the pull requests they named, after a
 
 ## Known limits
 
-This procedure doesn't guard against these rare interleavings, since each guard would take more than it saves:
+This procedure doesn't guard against these rare cases, since each guard would take more than it saves:
 
 - A comment someone adds to a thread between your read and your resolve is resolved with it.
 - A review stopped between a reply and its resolve leaves the thread open, and run again, it replies a second time.
 - Two coordinators running at once can dispatch the same pull request twice, since neither sees the other's session until it has its title.
-- A session of another repository titled `Review PR #<n>` makes a coordinator skip that number; the list it gives the user shows the skip.
+- On a pull request with more than 100 review threads, the report lists open threads only among the newest 100.
 
 ## What depends on the host
 

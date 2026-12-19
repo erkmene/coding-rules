@@ -91,7 +91,7 @@ Precedence: the project's own established conventions win over these rules. Amon
 
 The one piece that acts instead of constraining. If you opt in, you get a command:
 
-- `/pr-review` coordinates: it takes every pull request you opened that is open at that moment through the review, lists the other authors', relays each final report and gives its own verdict on whether the pull request is ready to merge. For pull requests opened later, ask again.
+- `/pr-review` coordinates: it takes through the review every pull request you opened that is open at that moment, lists the other authors', relays each final report and gives its own verdict on whether the pull request is ready to merge. For pull requests opened later, ask again.
 - `/pr-review <number>` reviews one pull request. On a pull request someone else opened it stops and tells you so, and reviews it only if you then ask for that.
 
 A review is two rounds of the agent's own reviewers (the coding rules, and correctness), then, on GitHub with Copilot review, one Copilot round and a second only if the first left an inline comment and its fixes were pushed. After each round the agent checks the findings, fixes the ones that hold, runs the project's CI checks and pushes to the pull request's branch, without force-pushing or rebasing. It replies to every comment those rounds leave, resolves a thread only when it holds nothing but the comment and that reply, leaves every other thread open for you, and never merges unless you say so.
