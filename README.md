@@ -96,7 +96,7 @@ The one piece that acts instead of constraining. If you opt in, you get a comman
 
 A review is two rounds of the agent's own reviewers (the coding rules, and correctness), then, on GitHub with Copilot review, one Copilot round and a second only if the first left an inline comment. After each round the agent checks the findings, fixes the ones that hold, runs the project's CI checks and pushes to the pull request's branch, without force-pushing or rebasing. It answers and resolves every thread those rounds leave, and never merges unless you say so.
 
-Because it pushes commits and may start sessions, it runs only when you ask for it by name: with the command, or in words as "run the PR review process", which is also how to ask in a tool that has no command. Asking an agent to "take a look at my PR" still gets the `coding-rules-reviewer` subagent or the checklist. What a tool or host lacks (a session per pull request, Copilot review, a background watch) the procedure replaces with something simpler, and the report says so.
+Because it pushes commits and may start sessions, it runs only when you ask for it by name: with the command, or in words as "run the PR review process", which is also how to ask in a tool that has no command. Asking an agent to "take a look at my PR" still gets the `coding-rules-reviewer` subagent or the checklist. What a tool or host lacks (a session per pull request, Copilot review, a background watch) the procedure replaces with something simpler, and the report says so. In the Claude Code desktop app, each review session is tied to its pull request, is woken by its CI failures, conflicts and review comments, and archives itself once the pull request merges or closes.
 
 ## Models
 

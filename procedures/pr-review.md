@@ -28,13 +28,13 @@ The steps name what to do. [What depends on the host](#what-depends-on-the-host)
 
 1. **Work apart from the user's checkout.** Use a worktree that holds nothing but this pull request's review: the one the session was started in for it, or else a new one, created first. A worktree the user has work in is their checkout too, and the review never takes one over.
 2. **Read the pull request:** title, description, author, state, base, head, and whether it comes from a fork.
-3. **Stop and report** if it isn't open, if it comes from a fork, if `<head>` is the default branch, or if `origin` in your checkout isn't the pull request's repository, as in a fork's clone. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it. That report is final, so it starts with the first line [Report](#report) gives, then says why the review didn't run.
+3. **Stop and report** if it isn't open, if it comes from a fork, if `<head>` is the default branch, or if `origin` in your checkout isn't the pull request's repository, as in a fork's clone. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it.
 4. **Check the head out detached**, install dependencies the way the project's CI does, and fetch `<base>`. The checkout is detached because the branch is usually still checked out in its author's worktree, or in an earlier review's, and Git won't check one branch out twice.
 
 Pushing, throughout:
 
 - Every push names the branch: `git push origin HEAD:<head>`.
-- Before every push, check that the pull request is still open, and stop and report if it isn't: once it has merged and its branch is deleted, a push would create the branch again.
+- Right before every push, check that the pull request is still open, and stop and report if it isn't: once it has merged and its branch is deleted, a push would create the branch again.
 - Never force-push: the branch is the author's.
 - If a push is rejected because the branch has commits you don't have, `git fetch origin <head>`, merge `origin/<head>` in, run the checks again and push. On any other rejection, such as a protected branch, stop and report it.
 - Settle a conflict with the base the same way: fetch `<base>` and merge `origin/<base>` in, never rebase.
@@ -79,7 +79,7 @@ An outside reviewer is a review service on the pull request's host that reviews 
 
 ### After the last round
 
-- Fix a CI failure or a conflict with the base that shows up afterwards, check and push as in our rounds, and name the commit in the report as one no reviewer has read.
+- Fix a CI failure or a conflict with the base that shows up afterwards, check and push as in our rounds. Then report again, with the new head commit, named as one no reviewer has read: the earlier report names a head that is gone, and a verdict or a merge tied to it would fail.
 - A review comment that arrives after the last round doesn't start another round. Leave it unanswered and report it for the user to decide on.
 
 ### A third round
@@ -98,6 +98,8 @@ End with a short report. Its first line is `PR #<n>: review done`, which tells a
 - findings outside the pull request's scope, each proposed as a separate follow-up and not fixed here. A topic the user has closed is dropped, not raised again.
 
 If our reviewers or the outside reviewer's last round still find real issues, say so plainly, and leave the pull request for the user to decide on.
+
+A report that ends the review early starts with the same line, then says why the review stopped: every "stop and report" in this procedure is such a report, and without the line a coordinator would take it for a pause and wait.
 
 ## Coordinator
 
@@ -146,7 +148,7 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 
 ### A worktree and a session per pull request
 
-- **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and remove it once the pull request is merged or closed, since a later fix or a third round still needs it.
+- **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and leave it in place when the review ends, since a later fix or a third round still needs it: say in the report where it is, so the user can remove it once the pull request is merged or closed.
 - **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks for this procedure by name with the number, gives the absolute path of this file in case the command isn't available there, and says in a sentence what the pull request is. That title, on a session in this repository, is how a later coordinator recognises the review, since another project's pull request can have the same number: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, and with a `limit` above the number of sessions it returns, since it stops at 20 by default), or a second coordinator dispatches every pull request again. An archived session with that title, on a pull request that is still open, whose report never started with `PR #<n>: review done`, is an unfinished review (Coordinator step 1): it may have been archived by hand, so say only that.
 
   Without sessions: run the reviews one after another in this session, each in a worktree of its own, and finish one pull request's report before starting the next. Nothing records an earlier run's reviews there, so before the first review, tell the user which pull requests you are about to take, so they can leave out any that were already reviewed. For a third round, the same session runs it.
@@ -158,7 +160,7 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 In the Claude Code desktop app, a session can be bound to a pull request, be woken by its review comments, CI failures and merge conflicts (Auto-fix), and archive itself once the pull request merges or closes. The tools are `mcp__ccd_pr__get_status`, `mcp__ccd_pr__bind_pr`, and `mcp__ccd_pr__set_monitor` with `auto_fix` and `auto_archive_on_close`. Archiving on close goes on early, so a pull request merged or closed before its review finishes still takes its session with it and no finished pull request leaves one behind.
 
 - **Bind right after starting round 1's reviewers**, not before, so a call that waits for the user's approval doesn't hold the reviewers up. Check the session's pull request status; if it isn't bound to this pull request, bind it (a pull request the status lists only among other bound ones isn't the session's); then turn on archiving on close. If any of these calls is declined or fails, carry on with the review.
-- **Before the outside reviewer's first request**, or after round 2 where those rounds are skipped, check the binding again, since it may have been declined, or the pull request dismissed since. Then turn on Auto-fix, and turn on archiving on close again in the same call, so a binding approved only now still archives. An Auto-fix event may arrive for comments you are already handling: handle each comment once.
+- **Before the outside reviewer's first request**, or after round 2 where those rounds are skipped, check the binding again, since it may have been declined, or the pull request dismissed since. Then turn on Auto-fix, passing the pull request's url as the status gives it, and turn on archiving on close again in the same call, so a binding approved only now still archives. If the call is declined or fails, carry on here too. An Auto-fix event may arrive for comments you are already handling: handle each comment once.
 - **After the last round**, Auto-fix stays on, and [After the last round](#after-the-last-round) says what to do with what it reports.
 - **In the report**, give the CI state and whether archiving on close is on, both read from the session's pull request status and not assumed, so the user knows whether the session will archive itself.
 - **Dispatch only pull requests the signed-in account opened**, since Auto-fix works only on those. The others are the ones Coordinator step 2 reports.
@@ -200,6 +202,7 @@ With the `gh` CLI, run in the checkout, where `{owner}` and `{repo}` in `gh api`
 # Setup
 gh pr view <n> --json number,title,body,url,headRefName,baseRefName,author,state,isCrossRepository
 gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+git remote get-url origin   # stop unless this is the repository in the pull request's url
 gh pr checkout <n> --detach
 git fetch origin <base>
 
