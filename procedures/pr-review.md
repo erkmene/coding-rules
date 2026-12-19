@@ -4,7 +4,7 @@ Apply only where the install opted in to the PR review process, and only when th
 
 Two modes:
 
-- **No PR named: coordinator.** Takes every open pull request that the account you are signed in as opened, and each new one while it watches, through the review, then gives a verdict on each. It reports the other authors' to the user.
+- **No PR named: coordinator.** Takes every pull request open at that moment that the account you are signed in as opened through the review, then gives a verdict on each. It reports the other authors' to the user. For pull requests opened later, the user asks again.
 - **A PR number: review.** Takes that one pull request through the review. On a pull request someone else opened it stops and reports instead (Setup step 2).
 
 The coordinator pushes to every open pull request it dispatches, so if you can't tell whether the request named a number, ask before starting.
@@ -104,10 +104,9 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
 
 ## Coordinator
 
-1. **Catch up.** Start the watch in step 3 first and wait until it says it is watching, so a pull request opened while you catch up is caught by one or the other. If it reports ten failed listings first, stop it, tell the user, and catch up once without step 3. Then list every open pull request, not only the first page, with who opened each; a failed listing is never "nothing open": report it. Skip one whose review has already been run or is running. A review whose session isn't archived and has no final report is running, whatever state the host shows, since a review waiting in the background can look idle; tell the user which reviews you take as running, so they can name one that is stuck, which you then take as unfinished. One whose session is archived without a final report is unfinished. Never run an unfinished review again by yourself: tell the user once that it's unfinished, so they can ask for it again.
-2. **Dispatch.** Give each remaining pull request its review, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened and that Setup step 2 wouldn't stop, as it stops one from a fork: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead, once per coordinator run and not at every catch-up.
-3. **Watch** for new pull requests, and dispatch each as in step 2, unless its review has already been run or is running, as the catch-up may have dispatched it. Stop watching once no pull request is open that a review is running on or that could still be dispatched, unless the user asked for an ongoing watch; a watch that keeps restarting with nothing open is noise.
-4. **Relay.** Only a report that starts with `PR #<n>: review done` is final. While a review is paused, with reviewers running or waiting for the outside reviewer, say nothing, or one line at most if your host requires a reply: narrating each pause makes a smooth review read like a loop. On a final report, read the whole of it, then check its claims on the pull request itself: the commits, the reviews, the threads and the checks. Then tell the user, per pull request:
+1. **Catch up, once.** List every open pull request, not only the first page, with who opened each; a failed listing is never "nothing open": report it. Then find the review sessions, which you recognise only by their title, `Review PR #<n>` ([Sessions](#a-worktree-and-a-session-per-pull-request)). A pull request whose review session has a final report is reviewed. One whose session has none may be running or unfinished, and you can't tell which: take nothing else from the session's state. Tell the user which pull requests you skip for either reason, and dispatch one of them only when they name it.
+2. **Dispatch** each pull request that has no review session, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened and that Setup step 2 wouldn't stop, as it stops one from a fork: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead. Say that a pull request opened from now on needs a new request: the coordinator doesn't watch for them.
+3. **Relay.** Only a report that starts with `PR #<n>: review done` is final. While a review is paused, with reviewers running or waiting for the outside reviewer, say nothing, or one line at most if your host requires a reply: narrating each pause makes a smooth review read like a loop. On a final report, read the whole of it, then check its claims on the pull request itself: the commits, the reviews, the threads and the checks. Then tell the user, per pull request:
    - what each round found, what was fixed, and what was dismissed and why;
    - whether our reviewers recommend another round, and their reason;
    - how the outside reviewer's rounds went;
@@ -116,7 +115,7 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
    Leave out follow-ups on a topic the user has closed, in the relay and in the verdict, wherever they come from.
 
    If a review ended without its final report because its pull request merged or closed, tell the user once that the review stopped there, and how far its last report had got.
-5. **Verdict.** When a pull request's review has finished every round, wait for CI on its head commit to finish. The repository runs CI on this pull request where its CI configuration, read as in Review step 3 of our rounds, says so, or where any check is listed on the head commit, such as one an outside service posts; checks listed so far may not all have started. Where neither shows CI, look for checks again five minutes after the last push before deciding. Where it runs none, such as a path filter that skips these changes, say so in the verdict instead of waiting. Then give the user your own verdict, separate from the relay:
+4. **Verdict.** When a pull request's review has finished every round, wait for CI on its head commit to finish. The repository runs CI on this pull request where its CI configuration, read as in Review step 3 of our rounds, says so, or where any check is listed on the head commit, such as one an outside service posts; checks listed so far may not all have started. Where neither shows CI, look for checks again five minutes after the last push before deciding. Where it runs none, such as a path filter that skips these changes, say so in the verdict instead of waiting. Then give the user your own verdict, separate from the relay:
    - **Verdict:** one of *ready to merge*; *ready once you decide …* (name the open decisions); *run a third round*; *not ready* (with the blocker). Never *ready to merge* before CI has passed on the head commit, where the repository runs CI on this pull request.
    - **Why:** the evidence:
      - CI on the head commit;
@@ -153,9 +152,10 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 ### A worktree and a session per pull request
 
 - **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and leave it in place when the review ends, since a later fix still needs it, as does a third round run in the review's own session: say in the report where it is, so the user can remove it once the pull request is merged or closed.
-- **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session` with `initiation: "user_asked"`, since the user asked for the reviews: any other value only proposes the session; `use_worktree: true`; and the `background` a fresh session needs besides its `prompt`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks in words, as "run the PR review process on #<n>", which reaches this procedure whatever name its command has, gives the absolute path of this file, and says in a sentence what the pull request is. A review the user starts by hand titles its own session in Setup step 3 (in the desktop app, `mcp__ccd_session_mgmt__set_session_title` with `self`). That title, on a session in this repository, is how a later coordinator recognises the review, since another project's pull request can have the same number: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, raising `limit` until fewer sessions come back than it asked for, since it stops at 20 by default), or a second coordinator dispatches every pull request again. An archived session with that title, on a pull request that is still open, whose report never started with `PR #<n>: review done`, is an unfinished review (Coordinator step 1): it may have been archived by hand, so say only that. The host may continue the coordinator each time a review session ends a turn, and a review ends many turns while it waits: read the session's whole report (`mcp__ccd_session_mgmt__list_events`), not the excerpt the host passes along.
+- **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session` with `initiation: "user_asked"`, since the user asked for the reviews: any other value only proposes the session; `use_worktree: true`; and the `background` a fresh session needs besides its `prompt`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks in words, as "run the PR review process on #<n>", which reaches this procedure whatever name its command has, gives the absolute path of this file, and says in a sentence what the pull request is. A review the user starts by hand titles its own session in Setup step 3 (in the desktop app, `mcp__ccd_session_mgmt__set_session_title` with `self`). That title is how a later coordinator recognises the review: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, raising `limit` until fewer sessions come back than it asked for, since it stops at 20 by default), and read each one's report for the first line `PR #<n>: review done` (`mcp__ccd_session_mgmt__list_events`). The host may continue the coordinator each time a review session ends a turn, and a review ends many turns while it waits: read the session's whole report, not the excerpt the host passes along.
 
   Without sessions: run the reviews one after another in this session, each in a worktree of its own, and finish one pull request's report before starting the next. Nothing records an earlier run's reviews there, so before the first review, tell the user which pull requests you are about to take, so they can leave out any that were already reviewed. For a third round, the same session runs it.
+- **New pull requests.** The coordinator doesn't watch for them: the user asks again. Where the host can start a session when a pull request is opened, the user may set that up instead, with the prompt above, such as a Claude Code scheduled task with a GitHub trigger on `pull_request.opened`, filtered to their own pull requests that aren't drafts. That session runs where the host runs it: for a Claude Code scheduled task, in the cloud, which a personal install doesn't reach.
 
 ### Binding, Auto-fix and auto-archive
 
@@ -166,32 +166,6 @@ In the Claude Code desktop app, a session can be bound to a pull request, be wok
 - **In the report**, give the CI state and whether archiving on close is on, both read from the session's pull request status and not assumed, so the user knows whether the session will archive itself.
 
 Without these: check CI on the head commit yourself after each push and before the report, and merge the base in when the host shows a conflict. Nothing wakes you after the last round, so the report says that later comments and failures won't be seen. Sessions stay until the user archives them; the coordinator may offer to once their pull requests are merged or closed, and archives only on a yes.
-
-### Watching for new pull requests
-
-Where your tool can run a background watch that wakes you on output (in Claude Code, `Monitor`), list the open pull requests about once a minute and print only numbers not seen before. Give the watch the longest time limit the tool allows. Take the first listing only from a call that succeeded, and skip a failed one later, so a failure never empties the list. The watch prints `watching` once it has its first listing, which is what the catch-up waits for, and one line when the listing has failed ten times in a row: tell the user then, since a watch that can't list sees no new pull request. On GitHub:
-
-```bash
-list() { gh pr list --state open --limit 1000 --json number --jq '.[].number'; }
-fails=0
-failed() { fails=$((fails + 1)); if [ "$fails" -eq 10 ]; then echo "listing has failed 10 times in a row"; fi; }
-until out=$(list 2>/dev/null); do failed; sleep 60; done
-fails=0
-seen=$(printf '%s\n' "$out" | sort)
-echo "watching"
-while true; do
-  sleep 60
-  out=$(list 2>/dev/null) || { failed; continue; }
-  fails=0
-  cur=$(printf '%s\n' "$out" | sort)
-  comm -13 <(printf '%s\n' "$seen") <(printf '%s\n' "$cur") | grep --line-buffered -v '^$' | sed 's/^/new PR #/'
-  seen=$(printf '%s\n%s\n' "$seen" "$cur" | grep -v '^$' | sort -u)
-done
-```
-
-If the watch has a time limit, then when it expires start the next one before catching up again, since a pull request opened between two watches is missed otherwise; but only until Coordinator step 3 says to stop watching.
-
-Without one: catch up once, report, and tell the user to ask again when new pull requests are open.
 
 ### GitHub
 
