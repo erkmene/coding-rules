@@ -26,7 +26,7 @@ The steps name what to do. [What depends on the host](#what-depends-on-the-host)
 
 ### Setup
 
-1. **Work apart from the user's checkout.** Use a worktree of your own for this pull request, and create one first if the session isn't in one, so the review never takes over the checkout the user is working in.
+1. **Work apart from the user's checkout.** Use a worktree that holds nothing but this pull request's review: the one the session was started in for it, or else a new one, created first. A worktree the user has work in is their checkout too, and the review never takes one over.
 2. **Read the pull request:** title, description, author, state, base, head, and whether it comes from a fork.
 3. **Stop and report** if it isn't open, if it comes from a fork, or if `<head>` is the default branch. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it. That report is final, so it starts with the first line [Report](#report) gives, then says why the review didn't run.
 4. **Check the head out detached**, install dependencies the way the project's CI does, and fetch `<base>`. The checkout is detached because the branch is usually still checked out in its author's worktree, or in an earlier review's, and Git won't check one branch out twice.
@@ -35,7 +35,7 @@ Pushing, throughout:
 
 - Every push names the branch: `git push origin HEAD:<head>`.
 - Never force-push: the branch is the author's.
-- If a push is rejected, `git fetch origin <head>`, merge `origin/<head>` in, run the checks again and push.
+- If a push is rejected because the branch has commits you don't have, `git fetch origin <head>`, merge `origin/<head>` in, run the checks again and push. On any other rejection, such as a protected branch, stop and report it.
 - Settle a conflict with the base the same way: fetch `<base>` and merge `origin/<base>` in, never rebase.
 
 The diff under review is always `git diff origin/<base>...HEAD`: the whole pull request, not only the latest fixes. Fetch `<base>` again before each round, since a base merged into the branch since Setup would otherwise show up in the diff as the pull request's own changes.
@@ -48,7 +48,7 @@ For round 1, then round 2:
    - **Rules:** the `coding-rules-reviewer` subagent, on the diff above.
    - **Correctness:** a second reviewer on the same diff, looking for bugs. Also ask it for missing tests for the behavior that changed, and for anything that contradicts the project's instructions or the pull request's stated intent. Tell it to read the pull request's description itself, since that states the intent, and to check each finding against the code at `HEAD` before reporting it.
 
-   Where your host can bind a session to a pull request, do it now, while they run ([Binding, Auto-fix and auto-archive](#binding-auto-fix-and-auto-archive)).
+   Where your host can bind a session to a pull request, do it in round 1, while they run ([Binding, Auto-fix and auto-archive](#binding-auto-fix-and-auto-archive)).
 
    Both are separate from you because you wrote the round 1 fixes, and round 2 needs a read that isn't your own. Give each the pull request's number, title, base and diff range, and nothing else: no findings from earlier rounds, and no opinion of yours. Ask for each finding as `file:line`, the defect and a concrete failure scenario, and for a last line: `Another round: yes|no, <reason>`. Tell them to post nothing and edit nothing.
 2. **Verify.** Check every finding against the code yourself. Drop the ones that don't hold up, and note why for the report.
@@ -100,9 +100,9 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
 
 ## Coordinator
 
-1. **Catch up.** Start the watch in step 3 first, so a pull request opened while you catch up is caught by one or the other. Then list every open pull request, not only the first page, with who opened each. Skip one whose review has already been run or is running. Never run an unfinished review again by yourself: tell the user once that it's unfinished, so they can ask for it again.
+1. **Catch up.** Start the watch in step 3 first and wait until it says it is watching, so a pull request opened while you catch up is caught by one or the other. Then list every open pull request, not only the first page, with who opened each. Skip one whose review has already been run or is running. Never run an unfinished review again by yourself: tell the user once that it's unfinished, so they can ask for it again.
 2. **Dispatch.** Give each remaining pull request its review, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead, once per coordinator run and not at every catch-up.
-3. **Watch** for new pull requests, and dispatch each as in step 2. A failed listing never counts as "nothing open": try again, so a later success doesn't report every open pull request as new. Stop watching once no pull request is open that a review is running on or that could still be dispatched, unless the user asked for an ongoing watch; a watch that keeps restarting with nothing open is noise.
+3. **Watch** for new pull requests, and dispatch each as in step 2, unless its review has already been run or is running, as the catch-up may have dispatched it. A failed listing never counts as "nothing open": try again, so a later success doesn't report every open pull request as new. Stop watching once no pull request is open that a review is running on or that could still be dispatched, unless the user asked for an ongoing watch; a watch that keeps restarting with nothing open is noise.
 4. **Relay.** Only a report that starts with `PR #<n>: review done` is final. While a review is paused, with reviewers running or waiting for the outside reviewer, say nothing, or one line at most if your host requires a reply: narrating each pause makes a smooth review read like a loop. On a final report, read the whole of it, then check its claims on the pull request itself: the commits, the reviews, the threads and the checks. Then tell the user, per pull request:
    - what each round found, what was fixed, and what was dismissed and why;
    - whether our reviewers recommend another round, and their reason;
@@ -130,7 +130,7 @@ Only when the user says to merge, and only the pull requests they named:
 - Use the repository's usual merge style: look at how its recent pull requests were merged.
 - Tie each merge to the head commit your verdict was given on, which the final report names, so a commit pushed since can't ride along. If the head has moved, don't merge: report it.
 - Merge one pull request at a time. After each, check the next one's merge state again before merging it, since the merge may have left it behind or in conflict.
-- Afterwards, watch the default branch's CI on the merge's own commit, and its deploy if it has one, until they finish, and report how they ended.
+- Afterwards, watch the CI of the branch it merged into, on the merge's own commit, and its deploy if it has one, until they finish, and report how they ended.
 
 ## What depends on the host
 
@@ -145,7 +145,7 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 
 ### A worktree and a session per pull request
 
-- **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and remove it when the review is done.
+- **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and remove it once the pull request is merged or closed, since a later fix or a third round still needs it.
 - **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks for this procedure by name with the number, gives the absolute path of this file in case the command isn't available there, and says in a sentence what the pull request is. That title is how a later coordinator recognises the review: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, and with a `limit` above the number of sessions it returns, since it stops at 20 by default), or a second coordinator dispatches every pull request again. An archived session with that title, on a pull request that is still open, whose report never started with `PR #<n>: review done`, is an unfinished review (Coordinator step 1): it may have been archived by hand, so say only that.
 
   Without sessions: run the reviews one after another in this session, each in a worktree of its own, and finish one pull request's report before starting the next. Nothing records an earlier run's reviews there, so before the first review, tell the user which pull requests you are about to take, so they can leave out any that were already reviewed. For a third round, the same session runs it.
@@ -167,22 +167,27 @@ Without these: check CI on the head commit yourself after each push and before t
 
 ### Watching for new pull requests
 
-Where your tool can run a background watch that wakes you on output (in Claude Code, `Monitor`), list the open pull requests about once a minute and print only numbers not seen before. Take the first listing only from a call that succeeded, and skip a failed one later, so a failure never empties the list. On GitHub:
+Where your tool can run a background watch that wakes you on output (in Claude Code, `Monitor`), list the open pull requests about once a minute and print only numbers not seen before. Give the watch the longest time limit the tool allows. Take the first listing only from a call that succeeded, and skip a failed one later, so a failure never empties the list. The watch prints `watching` once it has its first listing, which is what the catch-up waits for, and one line when the listing has failed ten times in a row: tell the user then, since a watch that can't list sees no new pull request. On GitHub:
 
 ```bash
 list() { gh pr list --state open --limit 1000 --json number --jq '.[].number'; }
-until out=$(list 2>/dev/null); do sleep 60; done
+fails=0
+failed() { fails=$((fails + 1)); if [ "$fails" -eq 10 ]; then echo "listing has failed 10 times in a row"; fi; }
+until out=$(list 2>/dev/null); do failed; sleep 60; done
+fails=0
 seen=$(printf '%s\n' "$out" | sort)
+echo "watching"
 while true; do
   sleep 60
-  out=$(list 2>/dev/null) || continue
+  out=$(list 2>/dev/null) || { failed; continue; }
+  fails=0
   cur=$(printf '%s\n' "$out" | sort)
   comm -13 <(printf '%s\n' "$seen") <(printf '%s\n' "$cur") | grep --line-buffered -v '^$' | sed 's/^/new PR #/'
   seen=$(printf '%s\n%s\n' "$seen" "$cur" | grep -v '^$' | sort -u)
 done
 ```
 
-If the watch has a time limit, then when it expires start the next one before catching up again, since a pull request opened between two watches is missed otherwise; but only while a pull request is open or the user asked for an ongoing watch.
+If the watch has a time limit, then when it expires start the next one before catching up again, since a pull request opened between two watches is missed otherwise; but only until Coordinator step 3 says to stop watching.
 
 Without one: catch up once, report, and tell the user to ask again when new pull requests are open.
 
@@ -248,12 +253,13 @@ Run the count first, as one command of its own with its `set -o pipefail`, which
 Wait in a background command that exits once the count goes up:
 
 ```bash
+fails=0
 for i in $(seq 1 60); do
-  c=$(gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | .id' 2>/dev/null | wc -l)
+  c=$(set -o pipefail; gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | .id' 2>/dev/null | wc -l) || { fails=$((fails + 1)); c=0; }
   [ "$c" -gt <count before> ] && { echo "copilot review in"; exit 0; }
   sleep 30
 done
-echo "no copilot review after 30 minutes"; exit 1
+echo "no copilot review after 30 minutes; $fails of 60 counts failed"; exit 1
 ```
 
 The new review and its inline comments; `<review id>` is the last one the first command prints:
