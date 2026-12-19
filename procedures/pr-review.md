@@ -76,6 +76,7 @@ An outside reviewer is a review service on the pull request's host that reviews 
 6. **Reply and resolve.** Once the fixes are pushed, reply to each of the round's inline comments, whether you applied the fix or declined it, then resolve its thread only if, read just before resolving, the thread holds nothing but that comment and your reply. Leave every other thread open for the user: the report lists them.
    - The reply is one or two sentences. Applied: `Fixed in <short sha>: <what changed>.` Declined: `Not changing this: <the reason>.` A thread the reviewer resolved itself still gets the reply.
    - Write the reply to a file in a folder of this review's own outside the checkout, such as the session's scratch folder, where no commit picks it up and no other review writes, with your file-writing tool, never through the shell, and pass the file: a reply may quote anything, and no shell quoting is safe for every text.
+   - A comment the host takes no reply to, such as one inside an earlier thread on GitHub, gets none: the report lists it.
    - A review's summary has no thread to answer or resolve; the report covers it.
 7. **Second round.** If round 1 left any inline comment and its fixes were pushed, go through steps 1 to 6 once more. When every comment was declined, your fixes haven't moved the head, and a second review would read the same commit: skip it. A review with a summary and no inline comment doesn't count. Then stop, whatever round 2 says.
 
@@ -95,7 +96,7 @@ End with a short report. Its first line is `PR #<n>: review done`, which tells a
 - per round: the findings, what was fixed (with commits), and what was dismissed and why;
 - each of our reviewers' `Another round` line from round 2, and your own view on it;
 - the outside reviewer's rounds: comments, fixes, and whether round 2 still found anything; or that the rounds were skipped, and why;
-- every review thread still open on the pull request, whoever started it, and every thread of the outside reviewer's rounds that holds more than its comment and your reply, even one resolved since, listed just before the report;
+- every review thread still open on the pull request, whoever started it, every thread of the outside reviewer's rounds that holds more than its comment and your reply, even one resolved since, and every comment of those rounds left without a reply, listed just before the report;
 - the full sha of the head commit the report is about, the CI state on it, and any commit no reviewer has read, the author's on `<head>` included: fetch it first;
 - anything this procedure asked for that your tool or host couldn't do, and what you did instead;
 - known limits: the rare interleavings the rounds found and you didn't guard against, one line each;
@@ -120,7 +121,7 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
    - **Verdict:** one of *ready to merge*; *ready once you decide …* (name the open decisions); *run a third round*; *not ready* (with the blocker). Never *ready to merge* before CI has passed on the head commit, where the repository runs CI on this pull request.
    - **Why:** the evidence:
      - CI on the head commit;
-     - the threads still open, as the report lists them, and any comment that arrived after the last round, which stays unanswered;
+     - the threads and comments the report lists, open or resolved, and any comment that arrived after the last round, which stays unanswered;
      - any commit no reviewer has read since it was pushed;
      - what the last round of each kind still found;
      - anything the project's instructions require that hasn't been done.
