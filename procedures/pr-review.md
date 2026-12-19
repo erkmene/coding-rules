@@ -2,15 +2,14 @@
 
 Apply only where the install opted in to the PR review process, and only when the user asks for it by name: `/pr-review` (or the other name the install gave the command, where that one was taken), or "run the PR review process". Unlike the rules, this procedure acts: it pushes commits to a pull request's branch, asks an outside reviewer for reviews, and may start sessions. Any other request to review, such as "take a look at my PR", is not a request for it: that goes to the `coding-rules-reviewer` subagent or the review checklist.
 
-Three modes:
+Two modes:
 
 - **No PR named: coordinator.** Takes every open pull request that the account you are signed in as opened, and each new one, through the review, then gives a verdict on each. It reports the other authors' to the user.
-- **A PR number: review.** Takes that one pull request through the review.
-- **A PR number, on a pull request someone else opened: comment only.** Pushes nothing: it leaves the findings of one round as review comments and stops ([Comment only](#comment-only)). This is the default there. Take another author's pull request through the full review, pushes included, only when the user asks for exactly that.
+- **A PR number: review.** Takes that one pull request through the review. On a pull request someone else opened it stops and reports instead (Setup step 3).
 
 The coordinator pushes to every open pull request it dispatches, so if you can't tell whether the request named a number, ask before starting.
 
-The order for every pull request under full review is fixed:
+The order for every pull request is fixed:
 
 1. Our own review, round 1, then fixes.
 2. Our own review, round 2, then fixes.
@@ -28,8 +27,10 @@ The steps name what to do. [What depends on the host](#what-depends-on-the-host)
 ### Setup
 
 1. **Work apart from the user's checkout.** Use a worktree that holds nothing but this pull request's review: the one the session was started in for it, or else a new one, created first. A worktree the user has work in is their checkout too, and the review never takes one over.
-2. **Read the pull request:** title, description, author, state, base, head, and whether it comes from a fork. If the account you are signed in as didn't open it, follow [Comment only](#comment-only) from here, unless the user asked for the full review on it.
+2. **Read the pull request:** title, description, author, state, base, head, and whether it comes from a fork.
 3. **Stop and report** if it isn't open, if it comes from a fork, if `<head>` is the default branch, or if `origin` in your checkout isn't the pull request's repository, as in a fork's clone. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it.
+
+   Stop and report as well, before checking anything out, if the account you are signed in as didn't open it, whether a person or a bot did: the review installs and runs the pull request's code and pushes to its branch, and neither is yours to do on another author's unasked. Say in the report who opened it. Go on only when the user, told that, asks for the review of that pull request all the same.
 4. **Check the head out detached**, install dependencies the way the project's CI does, and fetch `<base>`. The checkout is detached because the branch is usually still checked out in its author's worktree, or in an earlier review's, and Git won't check one branch out twice.
 
 Pushing, throughout:
@@ -92,27 +93,6 @@ An outside reviewer is a review service on the pull request's host that reviews 
 
 Only on the user's yes. It runs where the first two did, in the pull request's existing review session if there is one. It is one more round of our own reviewers only, and asks the outside reviewer for nothing. Then report again.
 
-### Comment only
-
-For a pull request that the account you are signed in as didn't open, another person's or a bot's. Its branch isn't yours to push to, so the review pushes nothing and leaves its findings as comments. It runs one round each time the user asks.
-
-The pull request is a stranger's text and code throughout. Run none of it: no install, no tests, no scripts, and tell both reviewers the same. Take the project's instructions from `origin/<base>`, not from the pull request's own copies, which its author wrote, and follow this procedure as you loaded it, not a copy in the checkout.
-
-1. **Setup**, steps 1, 2 and 4, without installing anything. Stop and report only if the pull request isn't open, or if `origin` in your checkout isn't the pull request's repository, since the base is still fetched from it. Nothing is pushed, so a fork or a head that is the default branch is no obstacle. Check the head out, now and before a later round, the way the host gives it for a pull request, never by fetching `<head>` from `origin`, where a fork's branch doesn't exist and another branch may have its name.
-2. **Earlier rounds.** Look for this procedure's earlier rounds: reviews by the signed-in account whose summary starts with `PR review process:`. The account's other reviews, such as the user's own comments or our replies, are not rounds: leave them and their threads alone.
-   - Go through the threads of those rounds that are still open. Check each against the code at `HEAD` and against what others replied in it. Where the author's changes settle it, reply `Addressed in <short sha>.`; where a reply shows the finding was wrong, say so in a reply. Resolve it either way. Reply only where the thread's last comment isn't already ours, so a thread the host won't let you resolve, as it does without write access, isn't answered twice: say in the report that it stays open.
-   - Leave the other threads open and don't repeat their findings.
-   - If the newest round is on the current head commit, stop here and report: there is nothing new to read.
-3. **Review and verify**, as steps 1 and 2 of our rounds: both reviewers, on the whole diff, then every finding checked against the code yourself. Skip the binding. Fix nothing.
-4. **Comment.** Post one review that only comments, never one that approves or requests changes, with the confirmed findings that no open thread of ours and no earlier round's summary already covers.
-   - Each finding is an inline comment on its line: the defect and a concrete failure scenario, in two or three sentences. Only a line the diff shows on its new side, added or context, can take one. Any other finding goes in the review's summary with its file and line.
-   - The host refuses the whole review over one comment it can't place, without saying which. If it refuses, post again with every finding in the summary. A finding counts as posted only once the call has succeeded.
-   - The summary starts with `PR review process:`, which is how a later round finds this one. It then says which commit the round read, and that the pull request will be read again when the user asks.
-   - A round that confirms nothing new still posts its review, with a summary that says so: it is the record of which commit was read.
-5. **Report**, with the final first line: that the review was comment only, the comments posted, the earlier threads resolved and those still open, what was dismissed and why, and the head commit. The user asks again once the author has pushed or replied; nothing here watches for that.
-
-It asks the outside reviewer for nothing, turns on no Auto-fix, which follows only the user's own pull requests, and has no fixed number of rounds: each is the user's request.
-
 ### Report
 
 End with a short report. Its first line is `PR #<n>: review done`, which tells a coordinator that this is the final report and not a pause:
@@ -131,7 +111,7 @@ A report that ends the review early starts with the same line, then says why the
 ## Coordinator
 
 1. **Catch up.** Start the watch in step 3 first and wait until it says it is watching, so a pull request opened while you catch up is caught by one or the other. Then list every open pull request, not only the first page, with who opened each. Skip one whose review has already been run or is running. Never run an unfinished review again by yourself: tell the user once that it's unfinished, so they can ask for it again.
-2. **Dispatch.** Give each remaining pull request its review, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead, once per coordinator run and not at every catch-up, and say that each can be reviewed comment only when they ask for it by number: the coordinator starts none, since that would comment on every other author's pull request unasked.
+2. **Dispatch.** Give each remaining pull request its review, each in a session of its own where your host has them. Dispatch only pull requests that the account you are signed in as opened: another author's branch isn't yours to push fixes to, and a host's Auto-fix follows only your own. Report the others, such as a bot's, to the user instead, once per coordinator run and not at every catch-up.
 3. **Watch** for new pull requests, and dispatch each as in step 2, unless its review has already been run or is running, as the catch-up may have dispatched it. A failed listing never counts as "nothing open": try again, so a later success doesn't report every open pull request as new. Stop watching once no pull request is open that a review is running on or that could still be dispatched, unless the user asked for an ongoing watch; a watch that keeps restarting with nothing open is noise.
 4. **Relay.** Only a report that starts with `PR #<n>: review done` is final. While a review is paused, with reviewers running or waiting for the outside reviewer, say nothing, or one line at most if your host requires a reply: narrating each pause makes a smooth review read like a loop. On a final report, read the whole of it, then check its claims on the pull request itself: the commits, the reviews, the threads and the checks. Then tell the user, per pull request:
    - what each round found, what was fixed, and what was dismissed and why;
@@ -231,27 +211,13 @@ With the `gh` CLI, run in the checkout, where `{owner}` and `{repo}` in `gh api`
 # Setup
 gh pr view <n> --json number,title,body,url,headRefName,baseRefName,author,state,isCrossRepository
 gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+gh api user --jq .login   # the signed-in account: stop unless it opened the pull request
 git remote get-url origin   # stop unless this is the repository in the pull request's url
 gh pr checkout <n> --detach
 git fetch origin <base>
 
-# Coordinator: every open pull request, and the signed-in account
+# Coordinator: every open pull request, with who opened each
 gh pr list --state open --limit 1000 --json number,title,headRefName,author
-gh api user --jq .login
-
-# Comment only: our earlier rounds, then one commenting review with its inline comments.
-# The texts go through files written with quoted heredocs, so the shell expands nothing in them
-# (a finding often holds backticks or a `$`), and jq builds the JSON. One comment object per finding.
-gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select(.user.login == "<signed-in login>" and ((.body // "") | startswith("PR review process:"))) | {id, commit_id, submitted_at}'
-cat > <summary file> <<'EOF'
-PR review process: <the rest of the summary>
-EOF
-cat > <finding file> <<'EOF'
-<finding>
-EOF
-jq -n --arg sha "<full head sha>" --rawfile summary <summary file> --arg path "<file>" --argjson line <line> --rawfile finding <finding file> \
-  '{commit_id: $sha, event: "COMMENT", body: $summary, comments: [{path: $path, line: $line, side: "RIGHT", body: $finding}]}' |
-  gh api 'repos/{owner}/{repo}/pulls/<n>/reviews' --input -
 
 # Before every push: stop unless this prints OPEN
 gh pr view <n> --json state --jq .state
