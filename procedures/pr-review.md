@@ -203,7 +203,7 @@ git merge-base --is-ancestor <last origin/<head> commit you checked out or merge
 gh pr view <n> --json state,headRefOid,commits,reviews,statusCheckRollup,mergeable,mergeStateStatus
 ```
 
-`gh pr list` returns 30 pull requests unless told otherwise, hence the limit. Replying, then the review threads, the newest 100, with how many comments each has, then resolving:
+`gh pr list` returns 30 pull requests unless told otherwise, hence the limit. Replying, then the review threads, the newest 100, with each comment's text, which shows any answer already given on a thread, and how many comments each has, then resolving:
 
 ```bash
 gh api 'repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies' -F body=@<reply file> --jq .id   # the reply's id
@@ -211,7 +211,7 @@ gh api graphql -F owner='{owner}' -F name='{repo}' -F number=<n> -f query='
   query($owner: String!, $name: String!, $number: Int!) {
     repository(owner: $owner, name: $name) { pullRequest(number: $number) {
       reviewThreads(last: 100) { nodes { id isResolved comments(first: 100) { totalCount nodes {
-        databaseId author { login } path } } } } } } }'
+        databaseId author { login } path body } } } } } } }'
 gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<thread id>"}) { thread { isResolved } } }'
 ```
 
