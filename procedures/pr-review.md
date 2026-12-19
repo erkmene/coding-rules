@@ -28,7 +28,7 @@ The steps name what to do. [What depends on the host](#what-depends-on-the-host)
 
 1. **Work apart from the user's checkout.** Use a worktree that holds nothing but this pull request's review: the one the session was started in for it, or else a new one, created first. A worktree the user has work in is their checkout too, and the review never takes one over.
 2. **Read the pull request:** title, description, author, state, base, head, and whether it comes from a fork.
-3. **Stop and report** if it isn't open, if it comes from a fork, or if `<head>` is the default branch. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it. That report is final, so it starts with the first line [Report](#report) gives, then says why the review didn't run.
+3. **Stop and report** if it isn't open, if it comes from a fork, if `<head>` is the default branch, or if `origin` in your checkout isn't the pull request's repository, as in a fork's clone. A push to a merged pull request's deleted branch would create the branch again; the pushes below go to `origin`, where a fork's branch doesn't exist; and a head that is the default branch would mean pushing to it. That report is final, so it starts with the first line [Report](#report) gives, then says why the review didn't run.
 4. **Check the head out detached**, install dependencies the way the project's CI does, and fetch `<base>`. The checkout is detached because the branch is usually still checked out in its author's worktree, or in an earlier review's, and Git won't check one branch out twice.
 
 Pushing, throughout:
@@ -39,7 +39,7 @@ Pushing, throughout:
 - If a push is rejected because the branch has commits you don't have, `git fetch origin <head>`, merge `origin/<head>` in, run the checks again and push. On any other rejection, such as a protected branch, stop and report it.
 - Settle a conflict with the base the same way: fetch `<base>` and merge `origin/<base>` in, never rebase.
 
-The diff under review is always `git diff origin/<base>...HEAD`: the whole pull request, not only the latest fixes. Fetch `<base>` again before each round, since a base merged into the branch since Setup would otherwise show up in the diff as the pull request's own changes.
+The diff under review is always `git diff origin/<base>...HEAD`: the whole pull request, not only the latest fixes. Before each round, fetch `<head>` and merge `origin/<head>` in if the author has pushed since, so our reviewers read what the outside reviewer reads. Fetch `<base>` again as well, since a base merged into the branch since Setup would otherwise show up in the diff as the pull request's own changes.
 
 ### Our review rounds (exactly two)
 
