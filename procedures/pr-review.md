@@ -131,11 +131,10 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
 
 Only when the user says to merge, and only the pull requests they named, after a single review as after a coordinator's verdict:
 
-- Use a method the repository allows: the only one, or where it allows several, the one the user picks, offering the one the host suggests to them.
+- Use the method the user names. Otherwise use the only one the base branch allows, and where it allows several, ask. The branch allows the methods the repository has turned on that its rules don't exclude, which can be fewer than the repository's settings show.
 - Tie each merge to the head commit the final report names, so a commit pushed since can't ride along. If the head has moved, don't merge: report it.
 - When squashing, write the message: the pull request's title with `(#<n>)`, then what it does and why, from its description. Never take the host's default, which can join every commit message, review fixes included.
-- If the host refuses the merge, such as for a missing approval, or queues the pull request or turns on auto-merge instead, turn auto-merge off again, report it, and merge none of the others until the user says how to go on: auto-merge left on would merge a head pushed later, and a queued merge leaves no merge commit to watch yet. A queued pull request stays queued until the user takes it out, and merges with the queue's settings, not the message above: say so.
-- Merge one pull request at a time. After each, check the next one's merge state again; if the merge left it behind or in conflict, report that instead of merging it.
+- Merge one pull request at a time, and never ask the host to merge later. If the host refuses the merge, or queues the pull request or turns on auto-merge instead, report that and stop: merge none of the others until the user says how to go on.
 - Afterwards, watch the CI of the branch it merged into, on the merge's own commit, and its deploy if it has one, until they finish, and report how they ended.
 
 ## What depends on the host
@@ -211,15 +210,16 @@ A comment's thread is the one whose first comment it is. Resolve it only when it
 Merging, when the user says to:
 
 ```bash
-gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed,viewerDefaultMergeMethod
+gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed
+gh api 'repos/{owner}/{repo}/rules/branches/<base>' --jq '.[] | select(.type == "pull_request") | .parameters.allowed_merge_methods'
 gh pr merge <n> <--merge or --rebase> --match-head-commit <full sha of the head the final report names>
 gh pr merge <n> --squash --subject "$(cat <subject file>)" --body-file <body file> --match-head-commit <full sha>
-gh pr view <n> --json state,mergeCommit   # not MERGED: queued, or auto-merge turned on
+gh pr view <n> --json state,mergeCommit,autoMergeRequest   # not MERGED: refused, queued, or auto-merge turned on
 gh run list --commit <merge commit sha>
 gh run watch <run id> --exit-status
 ```
 
-`viewerDefaultMergeMethod` is the method the host suggests to the user. Write the subject and body files with your file-writing tool, in a folder of your own outside the checkout, as the thread replies are. Where the base requires a merge queue, `gh pr merge` adds the pull request to it, or turns on auto-merge while checks are pending, instead of merging; `gh pr merge <n> --disable-auto` turns auto-merge off again. `--match-head-commit` rejects a short sha. The runs are listed by the merge's commit because the branch's latest run may still be the one before it; if none is listed yet, list again, for a few minutes at most: if none appears, report that no CI ran on the merge. Run `gh run watch` in the background if it may take more than a couple of minutes.
+The rules call prints the `allowed_merge_methods` of each `pull_request` rule on the branch (`merge`, `squash`, `rebase`): the branch allows a method the repository has turned on only if every list printed includes it. A ruleset allowing only squash refuses a merge commit while `gh repo view` still reports merge commits as allowed. Write the subject and body files with your file-writing tool, in a folder of your own outside the checkout, as the thread replies are. Never pass `--auto`. Where the base requires a merge queue, `gh pr merge` adds the pull request to it, or turns on auto-merge, instead of merging: report it, and leave it to the user to turn auto-merge off (`gh pr merge <n> --disable-auto`) or take the pull request out of the queue. `--match-head-commit` rejects a short sha. The runs are listed by the merge's commit because the branch's latest run may still be the one before it; if none is listed yet, list again, for a few minutes at most: if none appears, report that no CI ran on the merge. Run `gh run watch` in the background if it may take more than a couple of minutes.
 
 On another host, use its documented equivalents. Without a way to reply to and resolve threads, answer each comment in the report instead.
 
