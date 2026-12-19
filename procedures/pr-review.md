@@ -54,7 +54,7 @@ For round 1, then round 2:
 
    Where your host can bind a session to a pull request, do it in round 1, while they run ([Binding, Auto-fix and auto-archive](#binding-auto-fix-and-auto-archive)).
 
-   Both are separate from you so that every round has a read that isn't your own. Give each the pull request's number, title, base and diff range, and nothing else: no findings from earlier rounds, and no opinion of yours. Ask for each finding as `file:line`, the defect and a concrete failure scenario, and for a last line: `Another round: yes|no, <reason>`. Tell them to post nothing and edit nothing.
+   Both are separate from you so that every round has a read that isn't your own. Give each the pull request's number, title, base and diff range, the checkout's path, and, where `coding-rules-reviewer` is missing, the rules to read ([Reviewers](#reviewers)). Give nothing else: no findings from earlier rounds, and no opinion of yours. Ask for each finding as `file:line`, the defect and a concrete failure scenario, and for a last line: `Another round: yes|no, <reason>`. Tell them to post nothing and edit nothing.
 2. **Verify.** Check every finding against the code yourself. Drop the ones that don't hold up, and note why for the report.
 3. **Fix** the confirmed findings, following the project's instructions and the coding rules. Then run the checks the project's CI runs on a pull request: read them from its CI configuration each time, not from memory, and leave out only steps that can't run locally, naming those in the report. Commit as `rules/git.md` says and push. If a round confirms nothing, skip the commit.
 
