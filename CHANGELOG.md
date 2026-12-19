@@ -8,6 +8,37 @@ Each release is a git tag `vX.Y.Z`. Every entry starts with an **Action** that t
 
 Version numbers: the major version goes up when an Action is manual; the minor version for a re-wire action or any new or changed requirement; the patch version only for wording that doesn't change behavior.
 
+## 2.5.0 (2026-12-19)
+
+**Action: none.** Only `procedures/pr-review.md` and wording in `README.md` and `INSTALL.md` change; the wiring stays as it is.
+
+These fixes come from an audit of 2.4.0 and a dry run of its Install, Update and Check.
+
+### Changed
+
+- `procedures/pr-review.md`, Review:
+  - Setup reads the pull request and runs every stop check before it creates a worktree, so a stop in a review the user started leaves nothing behind, and the coordinator dispatches only pull requests those checks pass, leaving out one from a fork. A review titles its own session `Review PR #<n>` where the host can, so a coordinator recognises a review the user started by hand.
+  - Before merging `origin/<head>` in, the review checks that the head it last had is still in the branch's history, and stops if the author rewrote it: merging a rebased branch back in would undo the rebase without any force-push.
+  - The outside reviewer's second round runs only if the first left an inline comment and its fixes were pushed; when every comment was declined, a second review would read the same commit.
+  - Reply and resolve answers only the threads step 4 kept. A thread someone resolved before the round is left alone; one the signed-in account already answered, possibly the user, is weighed with that answer.
+  - After the last round, what Auto-fix reports is handled as "After the last round" says, starting no round.
+  - Thread replies go to the host from a file written with the agent's file-writing tool, not through a heredoc, which a reply quoting a line `EOF` would end.
+  - A third round runs only when the user asks for it in the pull request's review session. The coordinator points the user there instead of relaying the request, and runs it itself only where that session is gone or the reviews ran in its own session.
+- `procedures/pr-review.md`, Coordinator:
+  - The coordinator starts review sessions so that they run at once (in the desktop app, `initiation: "user_asked"`), and asks for the process in words, which reaches it whatever name the command has.
+  - A review is running while its session works or waits on the user. One whose session is in any other state, or archived, without a final report is unfinished.
+  - When the watch can't list pull requests ten times before it starts, the coordinator tells the user and catches up once without it.
+  - A pull request that the repository's CI configuration doesn't run on can get *ready to merge*. Whether CI runs is read from that configuration, not from checks that may not have started.
+  - A relay leaves out follow-ups on topics the user has closed.
+  - One way around the previous round's fix is enough to recommend the simpler design that fails safe.
+- `procedures/pr-review.md`, Merging, after a single review as after a coordinator's verdict:
+  - It merges with a method the repository allows: the only one, or the one the user picks.
+  - It ties the merge to the head commit the final report names.
+  - It writes a squash commit's message from the pull request's title and description, never the host's default, which can join every commit message.
+  - It reports a refused or queued merge and merges none of the others until the user says how to go on, and reports a next pull request left behind or in conflict instead of merging it.
+- `procedures/pr-review.md`: lines that repeated another step, and reasons given twice, are gone, so the file has fewer lines than before the fixes.
+- `README.md`: the coordinator takes new pull requests while it watches; the desktop app binds sessions where the user allows it; the outside reviewer's second round follows pushed fixes. `INSTALL.md`: the install question says the same about the desktop app, and the on-request line for a tool without the command is written out.
+
 ## 2.4.0 (2026-12-19)
 
 **Action: re-wire.** The scope table gained `procedures/pr-review.md`, an opt-in piece in a new folder, so existing installs wire nothing new unless the user opts in. In project mode, Update step 7 copies `procedures/` into the rules folder, since an Update started from an older `INSTALL.md` copies only the folders that version knew. Check, which every Update runs, asks whether to include the PR review process, since the install never asked, and recommends yes. On a yes it wires the `/pr-review` command and tells the user about it by name. A project that has a `pr-review` skill, command or workflow of its own, such as the skill this procedure grew from, chooses when it opts in: Check shows the copy to the user, who deletes or renames it, has the new command wired under another name, or keeps theirs and asks for the process in words.
