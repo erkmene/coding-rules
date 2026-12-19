@@ -91,14 +91,14 @@ Precedence: the project's own established conventions win over these rules. Amon
 
 The one piece that acts instead of constraining. If you opt in, you get a command:
 
-- `/pr-review` coordinates: it takes every open pull request you opened, and each new one, through the review, lists the other authors', relays each final report and gives its own verdict on whether the pull request is ready to merge.
+- `/pr-review` coordinates: it takes every open pull request you opened, and each new one while it watches, through the review, lists the other authors', relays each final report and gives its own verdict on whether the pull request is ready to merge.
 - `/pr-review <number>` reviews one pull request. On a pull request someone else opened it stops and tells you so, and reviews it only if you then ask for that.
 
-A review is two rounds of the agent's own reviewers (the coding rules, and correctness), then, on GitHub with Copilot review, one Copilot round and a second only if the first left an inline comment. After each round the agent checks the findings, fixes the ones that hold, runs the project's CI checks and pushes to the pull request's branch, without force-pushing or rebasing. It answers and resolves every thread those rounds leave, and never merges unless you say so.
+A review is two rounds of the agent's own reviewers (the coding rules, and correctness), then, on GitHub with Copilot review, one Copilot round and a second only if the first left an inline comment and its fixes were pushed. After each round the agent checks the findings, fixes the ones that hold, runs the project's CI checks and pushes to the pull request's branch, without force-pushing or rebasing. It answers and resolves every thread those rounds leave, except one you had already answered, which it leaves open for you, and never merges unless you say so.
 
 If a `pr-review` command of your own is already there, the agent asks: rename yours, give the new one another name, or go without a command and ask in words.
 
-Because it pushes commits and may start sessions, it runs only when you ask for it by name: with the command, or in words as "run the PR review process", which is also how to ask in a tool that has no command. Asking an agent to "take a look at my PR" still gets the `coding-rules-reviewer` subagent or the checklist. What a tool or host lacks (a session per pull request, Copilot review, a background watch) the procedure replaces with something simpler, and the report says so. In the Claude Code desktop app, each review session is tied to its pull request, is woken by its CI failures, conflicts and review comments, and archives itself once the pull request merges or closes.
+Because it pushes commits and may start sessions, it runs only when you ask for it by name: with the command, or in words as "run the PR review process", which is also how to ask in a tool that has no command. Asking an agent to "take a look at my PR" still gets the `coding-rules-reviewer` subagent or the checklist. What a tool or host lacks (a session per pull request, Copilot review, a background watch) the procedure replaces with something simpler, and the report says so. In the Claude Code desktop app, where you allow it, each review session is tied to its pull request, is woken by its CI failures, conflicts and review comments, and archives itself once the pull request merges or closes.
 
 ## Models
 
