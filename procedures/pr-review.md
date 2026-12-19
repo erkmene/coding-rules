@@ -133,7 +133,7 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
 
 Only when the user says to merge, and only the pull requests they named, after a single review as after a coordinator's verdict:
 
-- Use the method the user names. Otherwise use the only one the base branch allows, and where it allows several, ask. The branch allows the methods the repository has turned on that its rules don't exclude, which can be fewer than the repository's settings show. Where the base merges through a queue, don't merge: tell the user, who merges through the queue, whose own settings then apply.
+- Use the method the user names. Otherwise use the only one the base branch allows; where it allows several, ask, and where it allows none, don't merge: report it. The branch allows the methods the repository has turned on that its rules don't exclude, which can be fewer than the repository's settings show. Where the base merges through a queue, don't merge: tell the user, who merges through the queue, whose own settings then apply.
 - Tie each merge to the head commit the final report names, so a commit pushed since can't ride along. If the head has moved, don't merge: report it.
 - When squashing, write the message: the pull request's title with `(#<n>)`, then what it does and why, from its description. Never take the host's default, which can join every commit message, review fixes included.
 - Merge one pull request at a time, and never ask the host to merge later. If the host refuses the merge, or queues the pull request or turns on auto-merge instead, turn auto-merge off where it went on, since it would merge a head pushed since, then report and stop: merge none of the others until the user says how to go on.
