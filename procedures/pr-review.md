@@ -95,7 +95,7 @@ End with a short report. Its first line is `PR #<n>: review done`, which tells a
 - per round: the findings, what was fixed (with commits), and what was dismissed and why;
 - each of our reviewers' `Another round` line from round 2, and your own view on it;
 - the outside reviewer's rounds: comments, fixes, and whether round 2 still found anything; or that the rounds were skipped, and why;
-- every review thread still open on the pull request, whoever started it, listed just before the report;
+- every review thread still open on the pull request, whoever started it, and every thread of the outside reviewer's rounds that holds more than its comment and your reply, even one resolved since, listed just before the report;
 - the full sha of the head commit the report is about, the CI state on it, and any commit no reviewer has read, the author's on `<head>` included: fetch it first;
 - anything this procedure asked for that your tool or host couldn't do, and what you did instead;
 - known limits: the rare interleavings the rounds found and you didn't guard against, one line each;
@@ -215,7 +215,7 @@ gh api 'repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies' -F body=@<
 gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<thread id>"}) { thread { isResolved } } }'
 ```
 
-A comment's thread is the one whose first comment it is. Resolve it only when its `totalCount` is 2 and its comments are that comment and your reply, by id; a thread the listing doesn't show stays open.
+A comment's thread is the one whose first comment it is. A round's comment that is no thread's first, as a follow-up inside an earlier thread, can't be replied to through this call: list it in the report instead. Resolve a thread only when its `totalCount` is 2 and its comments are that comment and your reply, by id; a thread the listing doesn't show stays open.
 
 Merging, when the user says to:
 
