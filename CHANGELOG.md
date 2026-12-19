@@ -26,7 +26,7 @@ These fixes come from an audit of 2.4.0 and a dry run of its Install, Update and
   - A third round runs only when the user asks for it in the pull request's review session. The coordinator points the user there instead of relaying the request, and runs it itself only where that session is gone or the reviews ran in its own session.
 - `procedures/pr-review.md`, Coordinator:
   - The coordinator starts review sessions so that they run at once (in the desktop app, `initiation: "user_asked"`), each in a worktree of its own, and asks for the process in words, which reaches it whatever name the command has.
-  - A review is running while its session works or waits on the user. One whose session is in any other state, or archived, without a final report is unfinished. A session with no state counts as running only if it isn't archived.
+  - A review whose session isn't archived and has no final report counts as running, whatever state the host shows: a review waiting in the background for the outside reviewer showed as `unread`, not `working`, in the desktop app. The coordinator tells the user which reviews it takes as running, so they can name a stuck one. One archived without a final report is unfinished.
   - When the watch can't list pull requests ten times before it starts, the coordinator tells the user and catches up once without it.
   - A pull request that no CI runs on can get *ready to merge*. CI runs on it where the repository's CI configuration says so or a check is listed on its head commit, such as one an outside service posts.
   - A relay and a verdict leave out follow-ups on topics the user has closed.
