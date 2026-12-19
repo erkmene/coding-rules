@@ -55,7 +55,7 @@ For round 1, then round 2:
    Where your host can bind a session to a pull request, do it in round 1, while they run ([Binding, Auto-fix and auto-archive](#binding-auto-fix-and-auto-archive)).
 
    Both are separate from you so that every round has a read that isn't your own. Give each the pull request's number, title, base and diff range, the checkout's path, and, where `coding-rules-reviewer` is missing, the rules to read ([Reviewers](#reviewers)). Give nothing else: no findings from earlier rounds, and no opinion of yours. Ask for each finding as `file:line`, the defect and a concrete failure scenario, and for a last line: `Another round: yes|no, <reason>`. Tell them to post nothing and edit nothing.
-2. **Verify.** Check every finding against the code yourself. Drop the ones that don't hold up, and note why for the report.
+2. **Verify.** Check every finding against the code yourself. Drop the ones that don't hold up, and note why for the report. A finding counts only when it names a failure that ordinary use reaches. A rare interleaving, such as two actors at once or a crash mid-step, becomes one line in the report's known limits instead, unless guarding against it is simpler than describing it.
 3. **Fix** the confirmed findings, following the project's instructions and the coding rules. Then run the checks the project's CI runs on a pull request: read them from its CI configuration each time, not from memory, and leave out only steps that can't run locally, naming those in the report. Commit as `rules/git.md` says and push. If a round confirms nothing, skip the commit.
 
    When a round finds a way around the previous round's fix, don't patch again. Name the class of bug, and recommend the simpler design that fails safe: one that does less and has no cases left to get past. Make that design yourself only when it changes nothing the pull request set out to do; otherwise leave the finding open, and put the class and the design in the report for the user to decide on.
@@ -98,6 +98,7 @@ End with a short report. Its first line is `PR #<n>: review done`, which tells a
 - every review thread still open on the pull request, whoever started it, listed just before the report;
 - the full sha of the head commit the report is about, the CI state on it, and any commit no reviewer has read, the author's on `<head>` included: fetch it first;
 - anything this procedure asked for that your tool or host couldn't do, and what you did instead;
+- known limits: the rare interleavings the rounds found and you didn't guard against, one line each;
 - findings outside the pull request's scope, each proposed as a separate follow-up and not fixed here. A topic the user has closed is dropped, not raised again.
 
 If our reviewers or the outside reviewer's last round still find real issues, say so plainly, and leave the pull request for the user to decide on.
@@ -125,7 +126,7 @@ If our reviewers or the outside reviewer's last round still find real issues, sa
      - anything the project's instructions require that hasn't been done.
    - **Risk if merged as is:** the one or two things most likely to go wrong.
 
-   Recommend a third round when the latest fixes changed real logic that no reviewer has read since, or when the last round still found real bugs. Don't recommend one just to be thorough. When a round found a way around the previous round's fix, recommend the simpler design that fails safe instead of another round (Review, step 3 of our rounds). A third round, and merging, are always the user's call. For a third round, don't ask for this procedure by name again, which would start it from the top, and don't relay the request: point the user to the pull request's review session, where they ask for a third round themselves. Where that session is gone, or the reviews ran here without sessions, their yes here is the request: run [A third round](#a-third-round) here.
+   Recommend a third round when the latest fixes changed real logic that no reviewer has read since, or when the last round still found real bugs: failures that ordinary use reaches, not the known limits (Review, step 2 of our rounds). Weigh our reviewers' `Another round` lines the same way. Don't recommend one just to be thorough. When a round found a way around the previous round's fix, recommend the simpler design that fails safe instead of another round (Review, step 3 of our rounds). A third round, and merging, are always the user's call. For a third round, don't ask for this procedure by name again, which would start it from the top, and don't relay the request: point the user to the pull request's review session, where they ask for a third round themselves. Where that session is gone, or the reviews ran here without sessions, their yes here is the request: run [A third round](#a-third-round) here.
 
 ### Merging
 
@@ -136,6 +137,15 @@ Only when the user says to merge, and only the pull requests they named, after a
 - When squashing, write the message: the pull request's title with `(#<n>)`, then what it does and why, from its description. Never take the host's default, which can join every commit message, review fixes included.
 - Merge one pull request at a time, and never ask the host to merge later. If the host refuses the merge, or queues the pull request or turns on auto-merge instead, report that and stop: merge none of the others until the user says how to go on.
 - Afterwards, watch the CI of the branch it merged into, on the merge's own commit, and its deploy if it has one, until they finish, and report how they ended.
+
+## Known limits
+
+This procedure doesn't guard against these rare interleavings, since each guard would take more than it saves:
+
+- A comment someone adds to a thread between your read and your resolve is resolved with it.
+- A review stopped between a reply and its resolve leaves the thread open, and run again, it replies a second time.
+- Two coordinators running at once can dispatch the same pull request twice, since neither sees the other's session until it has its title.
+- A session of another repository titled `Review PR #<n>` makes a coordinator skip that number; the list it gives the user shows the skip.
 
 ## What depends on the host
 
