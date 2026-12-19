@@ -118,7 +118,7 @@ Before handing work off, run the `coding-rules-reviewer` subagent if your tool h
 <!-- coding-rules:end -->
 ```
 
-Several tools may read the same instructions file (for example `AGENTS.md`). Include a fallback line if any tool reading the file needs it, and start each fallback line with "Unless your tool already loads it:", so a tool that wired the rule natively doesn't load it twice. The on-request line is not a fallback line: it goes in as written, without its label or that opening, whenever `optIn` has `pr-review`. Its `<command name>` is the manifest's `prReviewCommand`; where a tool reading the file lacks the command, because it has no such mechanism or the user kept a command of their own there, leave out the command and the "or" after it, so the line never points that tool's user at the wrong command.
+Several tools may read the same instructions file (for example `AGENTS.md`). Include a fallback line if any tool reading the file needs it, and start each fallback line with "Unless your tool already loads it:", so a tool that wired the rule natively doesn't load it twice. The on-request line is not a fallback line: it goes in as written, without its label or that opening, whenever `optIn` has `pr-review`. Its `<command name>` is the manifest's `prReviewCommand`; where a tool reading the file lacks the command, because it has no such mechanism or the user kept a command of their own there, write the parenthesis as `("run the PR review process")`, so the line never points that tool's user at the wrong command.
 
 If the instructions file does not exist, create it with only the block. If it already has a block, replace the block and leave the rest of the file alone.
 
