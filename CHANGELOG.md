@@ -17,18 +17,18 @@ These fixes come from an audit of 2.4.0 and a dry run of its Install, Update and
 ### Changed
 
 - `procedures/pr-review.md`, Review:
-  - Setup reads the pull request and runs every stop check before it creates a worktree, so a stop in a review the user started leaves nothing behind, and the coordinator dispatches only pull requests those checks pass, leaving out one from a fork. A review titles its own session `Review PR #<n>` where the host can and the session holds that review alone, so a coordinator recognises a review the user started by hand; where the title can't be set, it says so. A third round run outside the review session reuses the review's worktree.
+  - Setup reads the pull request and runs every stop check before it creates a worktree, so a stop in a review the user started leaves nothing behind, and the coordinator dispatches only pull requests those checks pass, leaving out one from a fork. A review titles its own session `Review PR #<n>` where the host can and the session holds that review alone, so a coordinator recognises a review the user started by hand; whenever the session doesn't end up with that title, it says so.
   - Before merging `origin/<head>` in, the review checks that the head it last checked out, merged in or pushed is still in the branch's history, and stops if the author rewrote it: merging a rebased branch back in would undo the rebase without any force-push.
   - The outside reviewer's second round runs only if the first left an inline comment and its fixes were pushed; when every comment was declined, a second review would read the same commit.
-  - Reply and resolve answers only the threads step 4 kept. A thread someone resolved before the round is left alone; one the signed-in account already answered, possibly the user, is weighed with that answer, gets the round's reply, and is left open and listed in the report.
+  - Step 4 lists the round's threads once and records their state, and Reply and resolve acts on that record, answering only the threads step 4 kept. A thread someone resolved before the round is left alone; one the signed-in account already answered, possibly the user, is weighed with that answer, gets the round's reply, and is left open and listed in the report.
   - After the last round, what Auto-fix reports is handled as "After the last round" says, starting no round.
   - Thread replies go to the host from a file written with the agent's file-writing tool, not through a heredoc, which a reply quoting a line `EOF` would end. The file goes outside the checkout, where no commit picks it up.
   - A third round runs only when the user asks for it in the pull request's review session. The coordinator points the user there instead of relaying the request, and runs it itself only where that session is gone or the reviews ran in its own session.
 - `procedures/pr-review.md`, Coordinator:
-  - The coordinator starts review sessions so that they run at once (in the desktop app, `initiation: "user_asked"`), and asks for the process in words, which reaches it whatever name the command has.
+  - The coordinator starts review sessions so that they run at once (in the desktop app, `initiation: "user_asked"`), each in a worktree of its own, and asks for the process in words, which reaches it whatever name the command has.
   - A review is running while its session works or waits on the user. One whose session is in any other state, or archived, without a final report is unfinished. A session with no state counts as running only if it isn't archived.
   - When the watch can't list pull requests ten times before it starts, the coordinator tells the user and catches up once without it.
-  - A pull request that the repository's CI configuration doesn't run on can get *ready to merge*. Whether CI runs is read from that configuration, not from checks that may not have started.
+  - A pull request that no CI runs on can get *ready to merge*. CI runs on it where the repository's CI configuration says so or a check is listed on its head commit, such as one an outside service posts.
   - A relay and a verdict leave out follow-ups on topics the user has closed.
   - One way around the previous round's fix is enough to recommend the simpler design that fails safe.
 - `procedures/pr-review.md`, Report: the commits no reviewer has read include any the author pushed to the branch, fetched before the report.
@@ -38,7 +38,7 @@ These fixes come from an audit of 2.4.0 and a dry run of its Install, Update and
   - It writes a squash commit's message from the pull request's title and description, never the host's default, which can join every commit message.
   - It reports a refused or queued merge and merges none of the others until the user says how to go on, and reports a next pull request left behind or in conflict instead of merging it.
 - `procedures/pr-review.md`: lines that repeated another step, and reasons given twice, are gone, so the file has fewer lines than before the fixes.
-- `README.md`: the coordinator takes new pull requests while it watches; the desktop app binds sessions where the user allows it; the outside reviewer's second round follows pushed fixes. `INSTALL.md`: the install question says the same about the desktop app, and the on-request line for a tool without the command is written out.
+- `README.md`: the coordinator takes new pull requests while it watches; the desktop app binds sessions where the user allows it; the outside reviewer's second round follows pushed fixes, and a thread you had already answered stays open. `INSTALL.md`: the install question says the same about the desktop app, and the on-request line for a tool without the command is written out.
 
 ## 2.4.0 (2026-12-19)
 
