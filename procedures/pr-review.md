@@ -34,6 +34,7 @@ The steps name what to do. [What depends on the host](#what-depends-on-the-host)
 Pushing, throughout:
 
 - Every push names the branch: `git push origin HEAD:<head>`.
+- Before every push, check that the pull request is still open, and stop and report if it isn't: once it has merged and its branch is deleted, a push would create the branch again.
 - Never force-push: the branch is the author's.
 - If a push is rejected because the branch has commits you don't have, `git fetch origin <head>`, merge `origin/<head>` in, run the checks again and push. On any other rejection, such as a protected branch, stop and report it.
 - Settle a conflict with the base the same way: fetch `<base>` and merge `origin/<base>` in, never rebase.
@@ -146,7 +147,7 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 ### A worktree and a session per pull request
 
 - **Worktrees.** Use your tool's own worktree mechanism if it has one; otherwise `git worktree add --detach <folder outside the checkout>`, and remove it once the pull request is merged or closed, since a later fix or a third round still needs it.
-- **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks for this procedure by name with the number, gives the absolute path of this file in case the command isn't available there, and says in a sentence what the pull request is. That title is how a later coordinator recognises the review: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, and with a `limit` above the number of sessions it returns, since it stops at 20 by default), or a second coordinator dispatches every pull request again. An archived session with that title, on a pull request that is still open, whose report never started with `PR #<n>: review done`, is an unfinished review (Coordinator step 1): it may have been archived by hand, so say only that.
+- **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session`), the coordinator starts one per pull request, in a worktree of its own, titled `Review PR #<n>`. Its prompt asks for this procedure by name with the number, gives the absolute path of this file in case the command isn't available there, and says in a sentence what the pull request is. That title, on a session in this repository, is how a later coordinator recognises the review, since another project's pull request can have the same number: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, and with a `limit` above the number of sessions it returns, since it stops at 20 by default), or a second coordinator dispatches every pull request again. An archived session with that title, on a pull request that is still open, whose report never started with `PR #<n>: review done`, is an unfinished review (Coordinator step 1): it may have been archived by hand, so say only that.
 
   Without sessions: run the reviews one after another in this session, each in a worktree of its own, and finish one pull request's report before starting the next. Nothing records an earlier run's reviews there, so before the first review, tell the user which pull requests you are about to take, so they can leave out any that were already reviewed. For a third round, the same session runs it.
 - **Being continued.** A host may continue the coordinator each time a review session ends a turn, and a review session ends many turns while it waits. That is why the final report has a fixed first line, and why the coordinator reads the session's whole report (in the desktop app, with `mcp__ccd_session_mgmt__list_events`), not the excerpt the host passes along.
@@ -206,6 +207,9 @@ git fetch origin <base>
 gh pr list --state open --limit 1000 --json number,title,headRefName,author
 gh api user --jq .login
 
+# Before every push: stop unless this prints OPEN
+gh pr view <n> --json state --jq .state
+
 # Checking a report's claims, and CI on the head commit
 gh pr view <n> --json state,headRefOid,commits,reviews,statusCheckRollup,mergeable,mergeStateStatus
 ```
@@ -235,7 +239,7 @@ gh run list --commit <merge commit sha>
 gh run watch <run id> --exit-status
 ```
 
-`--match-head-commit` rejects a short sha. The runs are listed by the merge's commit because the branch's latest run may still be the one before it; if none is listed yet, list again. Run `gh run watch` in the background if it may take more than a couple of minutes.
+`--match-head-commit` rejects a short sha. The runs are listed by the merge's commit because the branch's latest run may still be the one before it; if none is listed yet, list again, for a few minutes at most: if none appears, report that no CI ran on the merge. Run `gh run watch` in the background if it may take more than a couple of minutes.
 
 On another host, use its documented equivalents. Without a way to reply to and resolve threads, answer each comment in the report instead.
 
