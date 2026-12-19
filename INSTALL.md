@@ -266,7 +266,7 @@ Run this during Install when the user agreed, when a changelog Action asks for i
    - create wiring that is missing, including wiring for a rule that used a fallback line and that your tool can now wire natively;
    - replace wiring that changed (hard rule 5 applies);
    - delete manifest-listed wiring that the target table no longer calls for, whether its rule was removed or its class changed;
-   - in project mode, copy from the source each file of `rules/`, `checklists/`, `docs/` and `procedures/` that the rules folder lacks, since the Update that copied the files may have followed a version that didn't know a folder, as versions before 2.4.0 don't know `procedures/`;
+   - in project mode, copy from the source each file of `rules/`, `checklists/`, `docs/` and `procedures/` that the rules folder lacks, since the Update that copied the files may have followed a version that didn't know a folder, as versions before 2.4.0 don't know `procedures/`. A file already at such a path that the manifest doesn't list is the user's: show it and ask before replacing it, and never wire it as the shipped one (hard rule 3);
    - in project mode, delete manifest-listed copied files that the target version no longer ships, such as a removed or renamed rule (hard rule 5 applies);
    - delete any directory in `directories` that this leaves empty.
 8. Rewrite the managed block and the manifest, then verify as in Install step 6. If the manifest lacks a field that the [manifest](#the-manifest) section defines, fill it in from the existing wiring, and ask the user what the wiring can't tell you.

@@ -94,7 +94,7 @@ Only on the user's yes. It runs where the first two did, in the pull request's e
 
 For a pull request that the account you are signed in as didn't open, another person's or a bot's. Its branch isn't yours to push to, so the review pushes nothing and leaves its findings as comments. It runs one round each time the user asks, and goes on from there once the author has answered.
 
-1. **Setup**, steps 1, 2 and 4, but install nothing and run none of the pull request's code: nothing here needs it, and a stranger's pull request can carry an install script. Stop and report only if the pull request isn't open: nothing is pushed, so a fork or a head that is the default branch is no obstacle. Check the head out, now and before a later round, the way the host gives it for a pull request, never by fetching `<head>` from `origin`, where a fork's branch doesn't exist and another branch may have its name.
+1. **Setup**, steps 1, 2 and 4, but install nothing and run none of the pull request's code: nothing here needs it, and a stranger's pull request can carry an install script. Stop and report only if the pull request isn't open, or if `origin` in your checkout isn't the pull request's repository, since the base is still fetched from it. Nothing is pushed, so a fork or a head that is the default branch is no obstacle. Check the head out, now and before a later round, the way the host gives it for a pull request, never by fetching `<head>` from `origin`, where a fork's branch doesn't exist and another branch may have its name.
 2. **Earlier rounds.** Look for this procedure's earlier rounds: reviews by the signed-in account whose summary starts with `PR review process:`. The account's other reviews, such as the user's own comments or our replies, are not rounds: leave them and their threads alone.
    - If the newest round is on the current head commit, nothing has changed since: say so in the report and stop.
    - Otherwise, for each of their threads that is still open, check it against the code at `HEAD`. Where the author's changes settle it, reply `Addressed in <short sha>.` and resolve it. Leave the others open and don't repeat them. If the host refuses the resolve, as it does without write access, the reply stands: say so in the report.
@@ -279,19 +279,19 @@ On another host, use its documented equivalents. Without a way to reply to and r
 Only on GitHub, where Copilot code review is available to the account. Whether it has reviewed this pull request at all, which before the first request means it reviews unasked; the count of its reviews of the head commit; then the request:
 
 ```bash
-gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | {id, commit_id}'
-set -o pipefail; gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | select(.commit_id == "<full head sha>") | .id' | wc -l
+gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select(.user.type == "Bot" and (.user.login | test("copilot"; "i"))) | {id, commit_id}'
+set -o pipefail; gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select(.user.type == "Bot" and (.user.login | test("copilot"; "i"))) | select(.commit_id == "<full head sha>") | .id' | wc -l
 gh pr edit <n> --add-reviewer "@copilot"
 ```
 
-Run the count as one command of its own with its `set -o pipefail`, which a separate command would not inherit. `pipefail` makes it fail when `gh` does, instead of `wc` printing 0. A review whose account is gone has no login, hence the `// ""`.
+Run the count as one command of its own with its `set -o pipefail`, which a separate command would not inherit. `pipefail` makes it fail when `gh` does, instead of `wc` printing 0. The filter takes only a bot account, so a person whose login contains "copilot" doesn't pass for the reviewer, and a review whose account is gone, which has no user, is skipped.
 
 Wait in a background command that exits once the count goes up. `tries=60` is the 30 minutes after a request. For the ten minutes given to an automatic review, set `tries=20`: there, running out means it is time to request, not that the rounds stop.
 
 ```bash
 tries=60; fails=0
 for i in $(seq 1 "$tries"); do
-  c=$(set -o pipefail; gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | select(.commit_id == "<full head sha>") | .id' 2>/dev/null | wc -l) || { fails=$((fails + 1)); c=0; }
+  c=$(set -o pipefail; gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select(.user.type == "Bot" and (.user.login | test("copilot"; "i"))) | select(.commit_id == "<full head sha>") | .id' 2>/dev/null | wc -l) || { fails=$((fails + 1)); c=0; }
   [ "$c" -gt <count before> ] && { echo "copilot review in"; exit 0; }
   sleep 30
 done
@@ -301,7 +301,7 @@ echo "no copilot review of the head commit after $((tries / 2)) minutes; $fails 
 The reviews and a review's inline comments; the round's `<review id>` is the newest one of the head commit:
 
 ```bash
-gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select((.user.login // "") | test("copilot"; "i")) | {id, commit_id, submitted_at, body}'
+gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | select(.user.type == "Bot" and (.user.login | test("copilot"; "i"))) | {id, commit_id, submitted_at, body}'
 gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/comments?per_page=100' --jq '.[] | select(.pull_request_review_id == <review id>) | {id, path, line, body}'
 ```
 
