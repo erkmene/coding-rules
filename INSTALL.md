@@ -9,7 +9,7 @@ Read this whole file before acting, then follow the section that matches the req
 ## Terms
 
 - **Source**: this repository, at one release tag (`vX.Y.Z`) or at a commit on a branch, usually `main`.
-- **Rules folder**: the folder your tools read the rules from. In personal mode it is the user's clone of the source. In project mode it is a folder in the project root that the user confirms at install, `.coding-rules/` by default (installs before 2.1.0 used `coding-rules/`), holding a copy of `rules/`, `checklists/`, `docs/`, `INSTALL.md` and `CHANGELOG.md`. The managed block names it. This file writes it as `<rules folder>`.
+- **Rules folder**: the folder your tools read the rules from. In personal mode it is the user's clone of the source. In project mode it is a folder in the project root that the user confirms at install, `.coding-rules/` by default (installs before 2.1.0 used `coding-rules/`), holding a copy of `rules/`, `checklists/`, `docs/`, `procedures/` (from 2.4.0), `INSTALL.md` and `CHANGELOG.md`. The managed block names it. This file writes it as `<rules folder>`.
 - **Wiring**: the files you create in a tool's own configuration so that each rule loads at the right time.
 - **Instructions file**: the plain-text instructions file your tool reads at the start of every session, such as `AGENTS.md` or your tool's own equivalent. In personal mode, use the user-level instructions file. In project mode, use the file in the project root. By default, a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it stops Claude Code from reading any `AGENTS.md` file, and one in a subdirectory stops that subdirectory's `AGENTS.md`. So never create a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` anywhere in a project that has an `AGENTS.md`; write the block into the instructions file the project already uses, or create a root `AGENTS.md`.
 - **Exclude file**: the repository's local ignore file, at the path `git rev-parse --git-path info/exclude` prints in the project root. It is usually `.git/info/exclude`, but not in a linked worktree or a submodule, where `.git` is a file.
@@ -19,12 +19,12 @@ Read this whole file before acting, then follow the section that matches the req
 
 ## Hard rules
 
-1. A wiring file contains activation metadata and a reference to its rule file, nothing else; a symlink to the rule file counts as a reference, and so, in path-scoped and on-demand wiring, does one sentence telling the agent to read the rule file and follow it (see [The rules and when they load](#the-rules-and-when-they-load)). Never copy, summarise or paraphrase rule text into a wiring file or an instructions file. Copies drift from the source, and preventing that drift is the point of this repository.
-2. Name every wiring file `coding-rules-<rule>`, using the extension your tool expects, e.g. `coding-rules-git.md`. When your tool needs one folder per item, name the folder that way.
+1. A wiring file contains activation metadata and a reference to its rule file, nothing else; a symlink to the rule file counts as a reference, and so, in path-scoped and on-demand wiring, does one sentence telling the agent to read the rule file and follow it (see [The rules and when they load](#the-rules-and-when-they-load)). The `pr-review` wiring takes that sentence too, and after it the placeholder for what the user typed, where the **on request** class calls for one. Never copy, summarise or paraphrase rule text into a wiring file or an instructions file. Copies drift from the source, and preventing that drift is the point of this repository.
+2. Name every wiring file `coding-rules-<rule>`, using the extension your tool expects, e.g. `coding-rules-git.md`. When your tool needs one folder per item, name the folder that way. One exception: the wiring of the PR review process is named `pr-review`, or the other name the user chose when that one was taken, since its name is the command the user types.
 3. Create, change or delete only:
    - the rules folder;
    - in project mode, a line for the rules folder in a formatter's or linter's ignore file, and that ignore file if it does not exist yet, recorded in the manifest's `toolIgnores`;
-   - `coding-rules-*` files and folders that the manifest lists or that you are creating now;
+   - `coding-rules-*` files and folders, and the wiring of the PR review process under whichever name it has, that the manifest lists or that you are creating now;
    - the text between `<!-- coding-rules:begin -->` and `<!-- coding-rules:end -->` in an instructions file;
    - an instructions file or settings file that does not exist yet, and the parent directories that wiring or hook scripts need. Record them in the manifest;
    - hook entries you add to a settings file, and lines you add to the exclude file, all recorded in the manifest's `hooks`;
@@ -49,6 +49,7 @@ This table is the only place where rule scope is defined.
 | `rules/data.md` | activity + paths | designing a schema, writing a migration, writing queries; files matching `**/migrations/**`, `**/alembic/**`, `**/*.sql`, `**/schema.prisma`, `**/drizzle/**`, `**/{repositories,db}/**` |
 | `rules/i18n.md` | opt-in, activity + paths | only if the user opts in; then when writing or changing user-facing text or translations, and for files matching `**/{locales,i18n,messages}/**` |
 | `rules/friction-log.md` | opt-in, activity | only if the user opts in; then when a coding rule or an `INSTALL.md` step was wrong, unclear enough that you had to guess, in conflict with the project's conventions, or not followed on purpose |
+| `procedures/pr-review.md` | opt-in, on request | only if the user opts in; then only when the user asks for it by name: `/pr-review`, or "run the PR review process". Never for any other mention of reviewing, which the **review** class covers |
 | `rules/javascript.md` | paths | `**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}`, `**/*.svelte` |
 | `rules/typescript.md` | paths | `**/*.{ts,tsx,mts,cts}`, `**/*.svelte` |
 | `rules/python.md` | paths | `**/*.py` |
@@ -74,6 +75,20 @@ How to wire each class:
 - **activity**: use your tool's on-demand mechanism (for example a skill, or a rule the agent pulls in by its description). Use the "Load when" text as the description and reference the rule file. If there is none, add a fallback line: "When `<activity>`, read `<path>`."
 - **activity + paths**: wire the activity and the paths as two separate pieces of wiring: the on-demand mechanism without any path restriction, plus a path-scoped rule. Do not combine them into one item when your tool's path field restricts it to matching files only (in Claude Code, a skill with `paths` loads only for matching files and is no longer offered for the activity). Name the two pieces so they don't collide, e.g. `coding-rules-data` for the on-demand item and `coding-rules-data-paths` for the path-scoped rule.
 - **opt-in**: wire this rule only if the user said yes, at Install or in Check, then wire it by its other classes.
+- **on request**: this piece acts: it pushes commits to pull request branches, asks an outside reviewer for reviews and may start sessions. So it loads only when the user invokes it by name, never because the agent matched a description to the conversation.
+  - Use a mechanism your tool documents as run by the user only: a command or workflow that only the user starts, or an on-demand item with a documented setting that turns the agent's own invocation off. Name it `pr-review`, so the command is `/pr-review` (or your tool's form of it), unless that name is taken (below), and let it take a PR number as its argument where the tool passes arguments. Reference the procedure file with the sentence form below. Where a tool hands over what the user typed only through a placeholder in the wiring's body, the placeholder goes in too, after the sentence; hard rule 1 allows that here, since without it `/pr-review 12` would arrive with no number and coordinate every open pull request.
+  - In Claude Code, that is a skill of that name whose frontmatter has `name`, a `description` that says in a sentence what the command does, which is what the user sees in the tool's list of commands, `argument-hint: [PR number]` and `disable-model-invocation: true`, then the sentence. With that setting the description stays out of the agent's context, so there is nothing for it to match, and what the user types after the command reaches the agent as the arguments.
+  - Never wire it with a mechanism the agent can load by itself, such as a skill without such a setting, or a rule pulled in by its description. If your tool documents no mechanism that can be kept to the user's own invocation, or you can't confirm one (hard rule 4), wire nothing for that tool: the line below is its wiring.
+  - In every case, add the on-request line to the managed block (see below). It covers the request made in words, and the tools without a command.
+  - **When the name is taken.** A `pr-review` skill, command or workflow that the manifest doesn't list, anywhere the tool would take that name from at the level the wiring goes, is the project's or the user's own. In Claude Code that is both `skills/` and the older `commands/` there, since a skill takes the name over from a command. It is theirs (hard rule 3): never delete, replace or rename it yourself. Show it to the user and let them choose:
+    - they delete or rename theirs, and the wiring takes `pr-review` once it is gone;
+    - the wiring takes another name, `coding-rules-pr-review` unless they give one, in every tool, so the command is the same wherever they type it. Check that name for a clash the same way;
+    - no command in that tool: wire nothing there, and record `pr-review-command:<tool>` in `declined` with the kept command's path as its value. The other tools keep their command, and the on-request line still covers the request made in words.
+
+    None of these is a no to the process: `pr-review` stays in `optIn`, and it goes into `declined` only when the user then says no to the process itself. Record the wiring's name in the manifest's `prReviewCommand`, and use that name wherever this file writes `/pr-review` to the user or into the managed block.
+  - **The other level.** A user-level command can hide a project's own of the same name, as it does in Claude Code.
+    - Personal mode: look in the project you are working in as well. Its own command of the wiring's name is a clash, with the same choices, since the user-level command would run in its place there. In every personal install, say before wiring that the command then runs this procedure in every project, in place of any project's own command of that name.
+    - Project mode: a command of the wiring's name at the user's own level is one person's, and changes nothing in the project's wiring or manifest. Tell the user that it hides the project's command on their machine until they rename it, and that the request made in words still reaches this procedure.
 - **review**: if your tool supports subagents, create one named `coding-rules-reviewer` with these instructions: read `<path to checklists/review.md>`, then review the current diff against the checklist and every rule that applies to the change: the **always** rules, rules whose globs match a changed file, and rules whose activity the change involves (opt-in rules only if installed). When `optIn` has `friction-log`, add: read `<path to rules/friction-log.md>`. Rewrite the subagent when that changes. Report findings without editing. In every case, add a review line to the managed block (see below).
 
 In path-scoped and on-demand wiring, where neither a symlink nor an include your tool documents fits, the reference is one sentence telling the agent to read the rule file and follow it, such as "Read `<path>` and follow it." In Claude Code, a path-scoped rule takes the sentence, since a symlink to a rule file would carry no `paths` frontmatter. So `.claude/rules/coding-rules-python.md` holds `paths` frontmatter with the globs, then the sentence; a skill likewise holds `name` and `description` frontmatter, then the sentence.
@@ -97,11 +112,13 @@ Put this block in each instructions file you wire. Keep only the line for the cu
 
 <the `fallbackLine` of each entry in `hooks` for this instructions file, or nothing>
 
+<if `optIn` has `pr-review`, the on-request line, or nothing:> Only when the user asks for the PR review process by name (`/<command name>`, or "run the PR review process"), read `<path to procedures/pr-review.md>` and follow it. Any other request to review is not that request.
+
 Before handing work off, run the `coding-rules-reviewer` subagent if your tool has it; otherwise go through `<path to checklists/review.md>`.
 <!-- coding-rules:end -->
 ```
 
-Several tools may read the same instructions file (for example `AGENTS.md`). Include a fallback line if any tool reading the file needs it, and start each fallback line with "Unless your tool already loads it:", so a tool that wired the rule natively doesn't load it twice.
+Several tools may read the same instructions file (for example `AGENTS.md`). Include a fallback line if any tool reading the file needs it, and start each fallback line with "Unless your tool already loads it:", so a tool that wired the rule natively doesn't load it twice. The on-request line is not a fallback line: it goes in as written, without its label or that opening, whenever `optIn` has `pr-review`. Its `<command name>` is the manifest's `prReviewCommand`; where a tool reading the file lacks the command, because it has no such mechanism or the user kept a command of their own there, leave out the command and the "or" after it, so the line never points that tool's user at the wrong command.
 
 If the instructions file does not exist, create it with only the block. If it already has a block, replace the block and leave the rest of the file alone.
 
@@ -114,9 +131,10 @@ If the instructions file does not exist, create it with only the block. If it al
 - `commit`: the full commit hash that was installed.
 - `installedAt`: the date of the last install or update, as `YYYY-MM-DD`.
 - `mode`: `personal` or `project`.
-- `optIn`: the opt-in rules that were installed, e.g. `["i18n", "friction-log"]`.
+- `optIn`: the opt-in rules that were installed, e.g. `["i18n", "friction-log", "pr-review"]`.
 - `declined`: what the user said no to, so Check doesn't ask again: an object with one key per question, and as its value what you knew when they said no. Keys:
-  - an opt-in rule (`i18n`, `friction-log`), and in personal mode `i18n:<project root>` for a no given in one project;
+  - an opt-in rule (`i18n`, `friction-log`, `pr-review`), and in personal mode `i18n:<project root>` for a no given in one project;
+  - `pr-review-command:<tool>` for a tool where the user kept a command of their own under the wiring's name and wanted no other;
   - `tool:<name>` for a tool they chose not to wire;
   - `fallback-lines` and `shadow:<path>` for the offers they turned down;
   - `cowork`, only when the user asks not to be asked about Cowork again;
@@ -127,6 +145,7 @@ If the instructions file does not exist, create it with only the block. If it al
   For example `{"i18n": "no locale files", "tool:Cursor": ".cursor/ found"}`. When the user later says yes, or asks for the thing themselves, remove the key; for an opt-in rule, remove every key for it.
 - `tools`: the agent tools you wired, by the names the user would recognise, e.g. `["Claude Code", "Cursor"]`.
 - `alwaysWiring`: an object mapping each tool in `tools` to how its **always** rules are wired: `link` (a symlink to the rule file), `reference` (the tool includes the file by reference) or `fallback` (a line in the managed block).
+- `prReviewCommand`: the name the PR review process is wired under: `pr-review`, or the other name the user chose when that one was taken; `null` when `optIn` lacks `pr-review`.
 - `cowork`: in personal mode, whether the user said they work in Cowork; `null` in project mode.
 - `hooks`: an array with one object per hook entry or tooling fallback line you added (empty if none), each with:
   - `project`: the project root;
@@ -145,7 +164,7 @@ If the instructions file does not exist, create it with only the block. If it al
   - wiring files. For a symlink, record its target exactly as `readlink` prints it, instead of a hash; unlike the keys, a relative target is relative to the link's folder;
   - instructions files you created (record `null` for an instructions file that already existed, or that holds more than the block when you write the manifest, such as content the project's own work added in the same session, since only its block is yours);
   - hook scripts;
-  - in project mode, each copied file: rules, checklists, docs, `INSTALL.md` and `CHANGELOG.md`.
+  - in project mode, each copied file: rules, checklists, docs, procedures, `INSTALL.md` and `CHANGELOG.md`.
 
 ## Install
 
@@ -154,23 +173,25 @@ If the instructions file does not exist, create it with only the block. If it al
    - **Tools.** Which agent tools to wire. List the ones you detected from configuration folders in the project and in the user's home directory, plus yourself.
    - **i18n.** Whether the project translates, or will translate, its user-facing text.
    - **Friction log.** Whether agents should note where a rule or a step in this file caused friction, when it happens, in `feedback.md` in the rules folder, so the user can later send the rules' owner feedback drawn from what agents actually saw. It costs about one line of context per session. In personal mode it serves every project and stays out of the clone's commits; in project mode it is committed with the rules folder, so everyone working in the project adds to it.
+   - **PR review process.** Whether to include the PR review process, and recommend yes. It adds one command, `/pr-review`, that takes pull requests through two rounds of the agent's own reviewers and, on GitHub with Copilot review, up to two Copilot rounds, fixing what the reviews confirm and pushing the fixes to each pull request's branch. On a pull request someone else opened it stops and says so. It never merges unless the user says to. In the Claude Code desktop app it also ties each review session to its pull request, lets the app wake the session on that pull request's CI failures, conflicts and review comments, and archives the session once the pull request merges or closes. It runs only when the user asks for it by name, with that command or as "run the PR review process"; asking an agent to look at a pull request still gets the reviewer subagent or the checklist. It costs one line of context per session.
    - **Version.** The latest release tag (the default) or `main`. A user trying unreleased changes can name another branch. If the source has no release tags yet, say so and offer `main`.
    - **Location.** Personal mode: where the clone goes (default `~/coding-rules`), or where their existing clone is. Project mode: the rules folder in the project root, `.coding-rules/` by default; confirm it even when the user doesn't change it. The wiring uses explicit paths, so the rules load from any folder. A hidden folder keeps the project root tidy, but file listings and many search tools, including the ones agents search with, skip it by default, so suggest a visible one, such as `coding-rules/`, when people or agents should find the rules by browsing or searching rather than through the wiring.
    - **Cowork** (personal mode only, when Claude Code is among the tools). Whether they work in Cowork sessions on the desktop.
    - **Tooling** (only when you are working in a project). Whether to look at the project's linter, formatter, type checker and tests, propose what is missing, and wire agent hooks that run them after each edit. See [Set up tooling](#set-up-tooling).
 2. **Get the source.**
    - Personal: clone the source into the chosen folder, or use the existing clone, and check out the chosen version. Add nothing to the clone except `manifest.json` and the friction log, which the repository ignores (the friction log only from 2.2.0 on).
-   - Project: fetch the chosen version into a temporary folder outside the project. Copy `rules/`, `checklists/`, `docs/`, `INSTALL.md` and `CHANGELOG.md` into `<project root>/<rules folder>/`. If that folder already exists without a manifest, stop and ask the user.
+   - Project: fetch the chosen version into a temporary folder outside the project. Copy `rules/`, `checklists/`, `docs/`, `procedures/` where the chosen version has it, `INSTALL.md` and `CHANGELOG.md` into `<project root>/<rules folder>/`. If that folder already exists without a manifest, stop and ask the user.
 
      Then keep the project's tools from rewriting the copy, since a rewritten file reads as a user edit at the next Update (hard rule 5). For each formatter or linter the project has that would check files in the rules folder, such as Prettier, dprint or markdownlint, also through a git hook: if the tool reads an ignore file of its own (`.prettierignore`; `.markdownlintignore` for markdownlint-cli, but not markdownlint-cli2, which reads only its configuration), add a line for the rules folder to it, creating the file if needed, and record it in `toolIgnores`. Tell the user why in the report. If the tool takes its ignores only from its configuration (ESLint 9, markdownlint-cli2), ask the user to add the rules folder there; it then belongs to the project. If they say no, record `tool-ignores:<tool>` in `declined`.
 
-   If the user opted in to the friction log and the chosen version has `rules/friction-log.md`, create the log now, so the rest of this procedure can be logged: unless it exists, write it with only the heading `# coding-rules friction log`, then note in it any friction from step 1. If the chosen version lacks the rule, as versions before 2.2.0 do, tell the user, create and wire nothing for it, and record the answer in neither `optIn` nor `declined`, so Check asks again after an update to a version that has it.
+   If the user opted in to the friction log and the chosen version has `rules/friction-log.md`, create the log now, so the rest of this procedure can be logged: unless it exists, write it with only the heading `# coding-rules friction log`, then note in it any friction from step 1. If the chosen version lacks the rule, as versions before 2.2.0 do, tell the user, create and wire nothing for it, and record the answer in neither `optIn` nor `declined`, so Check asks again after an update to a version that has it. Do the same for the PR review process when the chosen version lacks `procedures/pr-review.md`, as versions before 2.4.0 do.
 3. **Wire every rule** in the table for each chosen tool: at user level in personal mode, at project level in project mode.
 4. **Write the managed block** into each instructions file.
-5. **Write the manifest.** Record in `declined` each detected tool the user didn't choose, and a no to i18n with the files matching its globs at the time, or none. In personal mode, when you are working in a project, record that no as `i18n:<project root>` as well. Record a no to the friction log as `friction-log`, with the date as its value.
+5. **Write the manifest.** Record in `declined` each detected tool the user didn't choose, and a no to i18n with the files matching its globs at the time, or none. In personal mode, when you are working in a project, record that no as `i18n:<project root>` as well. Record a no to the friction log as `friction-log`, and a no to the PR review process as `pr-review`, each with the date as its value.
 6. **Verify:**
    - every wiring file contains only metadata and a reference (hard rule 1);
    - every reference points to a file that exists;
+   - when `optIn` has `pr-review`: each `pr-review` wiring still carries what keeps it to the user's own invocation (in Claude Code, `disable-model-invocation: true`), the managed block has the on-request line, and nothing that the manifest doesn't list has taken the wiring's name at the level the wiring goes, other than a kept command that `declined` records as `pr-review-command:<tool>`. One at the other level is handled as the **on request** class says: a clash in personal mode, only reported in project mode;
    - where your tool can list the rules or instructions it has loaded, the **always** rules appear. In Claude Code, run `claude -p "/context"` in the project directory, which starts a fresh session, and look for them among the memory files it lists;
    - in project mode, `git check-ignore` reports none of the rules folder, the friction log, the wiring files, the instructions file, the hook scripts or the settings files in `hooks` as ignored;
    - in project mode, every formatter or linter the project has leaves the rules folder alone, through a line in `toolIgnores` or the project's own configuration, unless `declined` has `tool-ignores:<tool>` for it. Each `toolIgnores` line is still in its file.
@@ -180,6 +201,7 @@ If the instructions file does not exist, create it with only the block. If it al
    - the files you created, replaced or skipped;
    - which rules use a fallback line;
    - the tools added and hooks wired, or that the user declined;
+   - when the PR review process was installed, the new command by the name it was wired under: `/pr-review` coordinates every open pull request the user opened, `/pr-review <number>` reviews one, and stops on one that someone else opened, "run the PR review process" asks for the same in words, and nothing else starts it. Name each tool where only the words work, because it has no command;
    - that the user should start a new session before relying on the rules: always rules load only when a session starts, and some tools, Claude Code among them, don't see agent or skill folders created during a session;
    - anything that needs the user's attention.
    
@@ -241,9 +263,10 @@ Run this during Install when the user agreed, when a changelog Action asks for i
    Then read the target version's `INSTALL.md`, and follow its Update section from step 6 on, so the update uses the procedure it installs.
 6. Carry out every **manual** action. Ask when an action needs a decision.
 7. Reconcile the wiring with the table in the target version's `INSTALL.md`. Wiring that already matches the table stays as it is, even when the manifest's version predates it; if the manifest doesn't list it, add it in step 8:
-   - create wiring that is missing, including wiring for a rule that used a fallback line and that your tool can now wire natively;
+   - create wiring that is missing, including wiring for a rule that used a fallback line and that your tool can now wire natively. The PR review command of a tool that `declined` records as `pr-review-command:<tool>` isn't missing: the user chose to go without it there;
    - replace wiring that changed (hard rule 5 applies);
    - delete manifest-listed wiring that the target table no longer calls for, whether its rule was removed or its class changed;
+   - in project mode, copy from the source each file of `rules/`, `checklists/`, `docs/` and `procedures/` that the rules folder lacks, since the Update that copied the files may have followed a version that didn't know a folder, as versions before 2.4.0 don't know `procedures/`. A file that is already at one of those paths, that the manifest doesn't list and that this Update didn't copy there, is the user's own: stop and ask them, as Install step 2 does for a rules folder without a manifest, and copy nothing over it, and wire nothing to it, until they have moved it;
    - in project mode, delete manifest-listed copied files that the target version no longer ships, such as a removed or renamed rule (hard rule 5 applies);
    - delete any directory in `directories` that this leaves empty.
 8. Rewrite the managed block and the manifest, then verify as in Install step 6. If the manifest lacks a field that the [manifest](#the-manifest) section defines, fill it in from the existing wiring, and ask the user what the wiring can't tell you.
@@ -269,7 +292,7 @@ Install makes decisions from the project and the user's setup as they are that d
    - Project mode: compare with the `declined` value, and update it with what you found.
    - Personal mode: look only in the project you are working in, if any. Ask when it has such files and they weren't in the value of `i18n:<project root>` (or that key is missing), and say that a yes wires the rule for every project. If the user says no, record `i18n:<project root>` with the files you found.
 
-   The friction log has no signs to look for, so a no to it stands. For each opt-in rule in the table that is in neither `optIn` nor `declined`, such as one a release added after the install, ask as Install step 1 does. Wire each one the user accepts as in Install steps 3 to 5, and for the friction log, create the log as in Install step 2.
+   The friction log and the PR review process have no signs to look for, so a no to either stands. Separately, when `declined` has `pr-review-command:<tool>` and nothing is at the recorded path any more, offer that tool its command again. For each opt-in rule in the table that is in neither `optIn` nor `declined`, such as one a release added after the install, ask as Install step 1 does. Wire each one the user accepts as in Install steps 3 to 5, and for the friction log, create the log as in Install step 2. For the PR review process, the **on request** wiring says what to do when the command's name is taken, and the report names the new command as Install step 8 does. Verify what you wired as in Install step 6, since step 1 ran before it existed. If the user asks at any time to remove the PR review process, delete its wiring and the on-request line, take `pr-review` out of `optIn`, set `prReviewCommand` to `null`, drop every `pr-review-command:<tool>` key and record `pr-review` in `declined`.
 5. **Always wiring.**
    - Project mode, for each tool whose `alwaysWiring` is `link`: links arrive as plain files in checkouts without symlink support (Git on Windows with `core.symlinks=false`). If the managed block lacks fallback lines for the **always** rules, tell the user and offer to add them, unless `declined` has `fallback-lines` and its recorded evidence still holds. Record with a no what you found about symlink support, such as `core.symlinks` and whether this checkout's links are links. If this checkout's links have arrived as plain files, the **always** rules don't load here: say so and offer the fallback lines whatever `declined` says.
    - Personal mode, when `cowork` is `false`, Claude Code is in `tools` and `declined` has no `cowork`: ask whether the user works in Cowork now, since nothing in the project shows it. If so, set `cowork` to `true` and add the fallback lines; if they ask not to be asked again, record `cowork`.
@@ -296,6 +319,7 @@ Every install decision, and what can make it wrong later:
 | Tools | the user starts using another agent tool | Check step 3 |
 | i18n | the project starts translating | Check step 4 |
 | Friction log | a release adds the opt-in after the install; entries wait to be collected; the log is deleted | Check steps 4 and 7 |
+| PR review process | a release adds the opt-in after the install; someone edits its wiring so the agent can load it by itself; a command of the same name appears, or a kept one goes | Check steps 1 and 4 |
 | Links or fallback lines | someone checks the project out without symlink support | Check step 5 |
 | Cowork | the user starts working in Cowork | Check step 5 |
 | Ignore rules | someone ignores the rules folder, wiring, instructions file, hook scripts or settings file | Check step 1 |
