@@ -8,6 +8,8 @@ Coding rules for AI coding agents, written once as plain, tool-agnostic Markdown
 rules/              the rules: plain Markdown, no frontmatter, no tool syntax
 checklists/
   review.md         the definition of done, checked before work is handed off
+procedures/
+  pr-review.md      the PR review process: opt-in, and run only when you ask for it by name
 docs/
   tooling.md        linters, type checkers, CI and hooks that enforce the checkable rules
 INSTALL.md          instructions for the installing agent: scope table, install, tooling setup, update, check, uninstall
@@ -28,10 +30,11 @@ The agent asks you a few questions before it changes anything:
 - **Tools:** which agent tools to wire.
 - **i18n:** whether the project translates its user-facing text, which enables the i18n rules.
 - **Friction log:** whether agents note, when it happens, where a rule or an install step was wrong, unclear, in conflict with the project or not followed, in `feedback.md` in the rules folder. Check reports the entries and offers to draft a feedback note for the rules' owner, which you review and send yourself.
+- **PR review process:** whether to add `/pr-review`, a command that takes pull requests through rounds of review and fixes (see [The PR review process](#the-pr-review-process)). The agent recommends yes.
 - **Tooling:** whether to look at the project's linter, formatter, type checker and tests, propose what's missing, and wire agent hooks that format and lint each file the agent edits. The tools belong to the project; only the hooks are tracked by the install.
 - **Version:** the latest release or `main`.
 
-The agent wires each rule with its own tool's native mechanism: always-on rules, path-scoped rules, on-demand skills, and a reviewer subagent where the tool has one. Where a mechanism is missing, it falls back to instructions in a marked block of the tool's instructions file (such as `AGENTS.md`). Wiring files only reference the rule files and never contain rule text, so they cannot drift from this repository. The agent records what it installed in `manifest.json` in the rules folder.
+The agent wires each rule with its own tool's native mechanism: always-on rules, path-scoped rules, on-demand skills, a reviewer subagent where the tool has one, and for the PR review process a command that only you can start. Where a mechanism is missing, it falls back to instructions in a marked block of the tool's instructions file (such as `AGENTS.md`). Wiring files only reference the rule files and never contain rule text, so they cannot drift from this repository. The agent records what it installed in `manifest.json` in the rules folder.
 
 ## Updating and removing
 
@@ -67,6 +70,7 @@ To remove the rules, ask the agent to uninstall them; it removes exactly what th
 | `rules/data.md` | Schema compatibility, migrations, transactions, queries | for schema and query work or data files |
 | `rules/i18n.md` | Translated user-facing text | opt-in |
 | `rules/friction-log.md` | Noting friction with the rules in a log for their owner | opt-in |
+| `procedures/pr-review.md` | Taking pull requests through review rounds, fixes and a verdict | opt-in, and only when asked for by name |
 | `rules/javascript.md` | JavaScript (and TypeScript) | JS/TS files |
 | `rules/typescript.md` | TypeScript, on top of JavaScript | TS files |
 | `rules/python.md` | Python | Python files |
@@ -82,6 +86,17 @@ To remove the rules, ask the agent to uninstall them; it removes exactly what th
 The exact paths and activity descriptions live only in the scope table in `INSTALL.md`.
 
 Precedence: the project's own established conventions win over these rules. Among the rules, the more specific one wins: universal, then language, then framework, then testing.
+
+## The PR review process
+
+The one piece that acts instead of constraining. If you opt in, you get a command:
+
+- `/pr-review` coordinates: it takes every open pull request, and each new one, through the review, relays each final report and gives its own verdict on whether the pull request is ready to merge.
+- `/pr-review <number>` reviews one pull request.
+
+A review is two rounds of the agent's own reviewers (the coding rules, and correctness), then, on GitHub with Copilot review, one Copilot round and a second only if the first left an inline comment. After each round the agent checks the findings, fixes the ones that hold, runs the project's CI checks and pushes to the pull request's branch, without force-pushing or rebasing. It answers and resolves every review thread, and never merges unless you say so.
+
+Because it pushes commits and may start sessions, it runs only when you ask for it by name: with the command, or in words as "run the PR review process", which is also how to ask in a tool that has no command. Asking an agent to "take a look at my PR" still gets the `coding-rules-reviewer` subagent or the checklist. What a tool or host lacks (a session per pull request, Copilot review, a background watch) the procedure replaces with something simpler, and the report says so.
 
 ## Models
 
@@ -135,7 +150,7 @@ To keep every line in an agent's context worth its cost, two kinds of rules were
 
 ## Changing the rules
 
-1. Edit or add the file in `rules/` (or `checklists/`): plain Markdown, no frontmatter, no tool-specific syntax.
+1. Edit or add the file in `rules/` (or `checklists/`, or `procedures/`): plain Markdown, no frontmatter, no tool-specific syntax. A procedure keeps what depends on a tool or host in a section of its own, with what to do without it.
 2. For a new rule or a scope change, update the scope table in `INSTALL.md`; nowhere else defines scope. When Install gains a decision, add it to the decisions table under Check, with a Check step if a later change can make it wrong.
 3. In `CHANGELOG.md`, add the change under the version the branch will release, `## X.Y.Z (YYYY-MM-DD)`, with its **Action**. Pick the version by the rules at the top of the changelog. If the branch already has that heading, add to it, and raise the version if a later change needs a bigger bump.
 4. Before merging, set the heading's date to the merge date. After merging, tag the merge commit `vX.Y.Z` and publish a release whose notes are that changelog entry.
