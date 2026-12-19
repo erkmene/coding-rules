@@ -1,6 +1,6 @@
 # PR Review
 
-Apply only where the install opted in to the PR review process, and only when the user asks for it by name: `/pr-review`, or "run the PR review process". Unlike the rules, this procedure acts: it pushes commits to a pull request's branch, asks an outside reviewer for reviews, and may start sessions. Any other request to review, such as "take a look at my PR", is not a request for it: that goes to the `coding-rules-reviewer` subagent or the review checklist.
+Apply only where the install opted in to the PR review process, and only when the user asks for it by name: `/pr-review` (or the other name the install gave the command, where that one was taken), or "run the PR review process". Unlike the rules, this procedure acts: it pushes commits to a pull request's branch, asks an outside reviewer for reviews, and may start sessions. Any other request to review, such as "take a look at my PR", is not a request for it: that goes to the `coding-rules-reviewer` subagent or the review checklist.
 
 Two modes:
 
