@@ -164,7 +164,7 @@ Where your tool or host lacks something below, do what its "Without" line says, 
 - **Sessions.** Where the host can start sessions (in the Claude Code desktop app, `mcp__ccd_session__start_session` with `initiation: "user_asked"`, since the user asked for the reviews: any other value only proposes the session; `use_worktree: true`; and the `background` a fresh session needs besides its `prompt`), the coordinator starts one per pull request, in a worktree of its own, titled `Review <owner>/<repo>#<n>`, which names the repository since another one's pull request can have the same number. Its prompt asks in words, as "run the PR review process on #<n>", which reaches this procedure whatever name its command has, gives the absolute path of this file, and says in a sentence what the pull request is. A review the user starts by hand titles its own session in Setup step 3 (in the desktop app, `mcp__ccd_session_mgmt__set_session_title` with `self`). That title is how a later coordinator recognises the review: look through every session, archived ones too, and not only those this coordinator started (in the desktop app, `mcp__ccd_session_mgmt__list_sessions` with `include_archived`, without `linked`, raising `limit` until fewer sessions come back than it asked for, since it stops at 20 by default), and read each one's report for the first line `PR #<n>: review done` (`mcp__ccd_session_mgmt__list_events`). The host may continue the coordinator each time a review session ends a turn, and a review ends many turns while it waits: read the session's whole report, not the excerpt the host passes along.
 
   Without sessions: run the reviews one after another in this session, each in a worktree of its own, and finish one pull request's report before starting the next. Nothing records an earlier run's reviews there, so before the first review, tell the user which pull requests you are about to take, so they can leave out any that were already reviewed. For a third round, the same session runs it.
-- **New pull requests.** The coordinator doesn't watch for them: the user asks again. Where the host can start a session when a pull request is opened, the user may set that up instead, with the prompt above, such as a Claude Code scheduled task with a GitHub trigger on `pull_request.opened`, filtered to their own pull requests that aren't drafts. That session runs where the host runs it: for a Claude Code scheduled task, in the cloud, which a personal install doesn't reach.
+- **New pull requests.** The coordinator doesn't watch for them: the user asks again. Where the host can start a session when a pull request is opened, the user may set that up instead, with the prompt above, giving this file's path in the repository in place of a local one, such as a Claude Code scheduled task with a GitHub trigger on `pull_request.opened`, filtered to their own pull requests that aren't drafts. That session runs where the host runs it: for a Claude Code scheduled task, in the cloud, which a personal install doesn't reach. A coordinator may not see sessions the host runs in the cloud, and would review their pull requests again: use one or the other.
 
 ### Binding, Auto-fix and auto-archive
 
@@ -189,8 +189,8 @@ git remote get-url origin   # stop unless this is the repository in the pull req
 gh pr checkout <n> --detach
 git fetch origin <base>
 
-# Coordinator: every open pull request, with who opened each
-gh pr list --state open --limit 1000 --json number,title,headRefName,author,isCrossRepository
+# Coordinator: every open pull request, with who opened each and the url its session title takes <owner>/<repo> from
+gh pr list --state open --limit 1000 --json number,title,url,headRefName,author,isCrossRepository
 
 # Before every push: stop unless this prints OPEN
 gh pr view <n> --json state --jq .state
