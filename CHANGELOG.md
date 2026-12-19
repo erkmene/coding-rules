@@ -8,6 +8,23 @@ Each release is a git tag `vX.Y.Z`. Every entry starts with an **Action** that t
 
 Version numbers: the major version goes up when an Action is manual; the minor version for a re-wire action or any new or changed requirement; the patch version only for wording that doesn't change behavior.
 
+## 2.6.0 (2026-12-19)
+
+**Action: none.** Only `procedures/pr-review.md` and wording in `README.md` and `INSTALL.md` change; the wiring stays as it is.
+
+The reviews of 2.4.0 and 2.5.0 kept finding new gaps in the same places, and each fix opened another, because the procedure used prose rules to automate what other people and services change at the same time. This release applies the procedure's own rule, the simpler design that fails safe, to the procedure itself: it does less.
+
+### Changed
+
+- `procedures/pr-review.md`, the outside reviewer's rounds: the review replies to each of the round's inline comments, and resolves a thread only if, read just before resolving, it holds nothing but that comment and the reply. Every other thread stays open for the user, and the report lists every thread still open on the pull request. The thread record kept across steps 4 and 6 is gone.
+- `procedures/pr-review.md`, Coordinator:
+  - It catches up once and dispatches. The watch for new pull requests is gone, with its `Monitor` script, time limits, restarts and failure counting: the user asks again for pull requests opened later. Where a host can start a session when a pull request is opened, such as a Claude Code scheduled task with a GitHub trigger, the user may set that up instead.
+  - It recognises a review only by its session title, `Review PR #<n>`, and a final report, and reads nothing else of a session's state. It lists the pull requests it skips as reviewed, running or unfinished, and dispatches one of them only when the user names it.
+- `procedures/pr-review.md`, Merging: the method is the one the user names, or else the only one the base branch allows; with several, the agent asks. The branch allows the methods the repository has turned on that every `pull_request` rule on it lists, since a ruleset can refuse a method the repository's settings report as allowed, as one refused PR #10's merge commit. The agent never asks the host to merge later: on a refusal, a queue or auto-merge, it reports and stops. The handling of auto-merge and merge queues is gone; the tie to the head commit and the squash message stay.
+- `procedures/pr-review.md`, rounds: a finding counts only when it names a failure that ordinary use reaches. A rare interleaving, such as two actors at once or a crash mid-step, becomes one line of known limits in the report, unless guarding against it is simpler than describing it, and the verdict weighs our reviewers' `Another round` lines by the same rule. A new section lists the procedure's own known limits.
+- `procedures/pr-review.md`: the reviewer brief may also give the checkout's path and, where `coding-rules-reviewer` is missing, the rules to read.
+- `README.md` and the install question in `INSTALL.md`: the coordinator takes the pull requests open at that moment, and a thread is resolved only when it holds nothing but the comment and the reply.
+
 ## 2.5.0 (2026-12-19)
 
 **Action: none.** Only `procedures/pr-review.md` and wording in `README.md` and `INSTALL.md` change; the wiring stays as it is.
